@@ -3,6 +3,7 @@
 **Deterministic fact-checking gate for incoming vulnerability reports and security advisories — stop AI slop before it wastes maintainer time, zero LLM required.**
 
 [![CI](https://github.com/liuhaolin07/vulngate/actions/workflows/ci.yml/badge.svg)](https://github.com/liuhaolin07/vulngate/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/vulngate)](https://www.npmjs.com/package/vulngate)
 [![Release](https://img.shields.io/github/v/release/liuhaolin07/vulngate)](https://github.com/liuhaolin07/vulngate/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node 20+](https://img.shields.io/badge/node-20%2B-339933.svg)](package.json)
@@ -50,19 +51,25 @@ VulnGate **never accuses reporters** — it surfaces strictly verifiable facts s
 
 ## Quick Start
 
-### CLI
+### CLI (via npm)
+
+```bash
+# Run without installing
+npx vulngate verify --repo /path/to/repo --report incoming_report.md
+
+# Or install globally
+npm install -g vulngate
+vulngate verify --repo . --report report.md --format markdown
+vulngate verify --repo . --report report.md --format sarif --output vulngate.sarif --fail-on-contradictions
+```
+
+### From source
 
 ```bash
 git clone https://github.com/liuhaolin07/vulngate.git
 cd vulngate
 npm install && npm run build
-
-# Verify a Markdown vulnerability report against a repository
 node dist/cli.js verify --repo /path/to/repo --report incoming_report.md
-
-# Output a GitHub Markdown comment card, JSON, or SARIF 2.1.0
-node dist/cli.js verify --repo . --report report.md --format markdown
-node dist/cli.js verify --repo . --report report.md --format sarif --output vulngate.sarif --fail-on-contradictions
 ```
 
 ### GitHub Action (`action.yml`)
@@ -84,7 +91,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: liuhaolin07/vulngate@v0.2.0
+      - uses: liuhaolin07/vulngate@v0.2.1
         with:
           comment-on-issue: "true"
 ```
@@ -121,7 +128,7 @@ VulnGate is structured into clean plugin slots (`src/languages/`, `src/lockfiles
 5. **`SECURITY.md` 排除范围与测试夹具路径核验**
 6. **非测试源码引用可达性提示**
 
-GitHub Action 已支持幂等更新同一条核验评论（不刷屏）；欢迎通过 PR 扩展 PHP / Ruby / C# / Composer / 基准集，详见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [`good first issue`](https://github.com/liuhaolin07/vulngate/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)。
+安装使用：可直接 `npx vulngate verify --repo . --report report.md` 或 `npm install -g vulngate`；GitHub Action 已支持幂等更新同一条核验评论（不刷屏）。欢迎通过 PR 扩展 PHP / Ruby / C# / Composer / 基准集，详见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [`good first issue`](https://github.com/liuhaolin07/vulngate/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)。
 
 ## License
 

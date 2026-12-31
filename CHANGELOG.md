@@ -3,6 +3,13 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.2.1] - 2026-12-31
+
+### Changed
+- **Published to npm** as `vulngate` (`npx vulngate` / `npm install -g vulngate`).
+- Normalized `repository.url` in `package.json` to `git+https://github.com/liuhaolin07/vulngate.git` to eliminate the `npm publish` normalization warning.
+- Updated `README.md` with npm version badge, `npx vulngate` Quick Start (English & Chinese), and pinned Action example to `v0.2.1`.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

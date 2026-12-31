@@ -1,6 +1,6 @@
 {
   "name": "vulngate",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Deterministic fact-checking gate for incoming vulnerability reports and security advisories — stop AI slop before it wastes maintainer time, zero LLM required.",
   "type": "module",
   "main": "dist/index.js",
@@ -35,7 +35,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/liuhaolin07/vulngate.git"
+    "url": "git+https://github.com/liuhaolin07/vulngate.git"
   },
   "engines": {
     "node": ">=20.0.0"
