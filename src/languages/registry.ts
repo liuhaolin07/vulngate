@@ -3,6 +3,7 @@ import type { LanguageAdapter } from "../types.js";
 import { CLanguageAdapter } from "./c-cpp.js";
 import { GoAdapter } from "./go.js";
 import { JavaAdapter } from "./java.js";
+import { PhpAdapter } from "./php.js";
 import { PythonAdapter } from "./python.js";
 import { RustAdapter } from "./rust.js";
 import { TypeScriptJavaScriptAdapter } from "./ts-js.js";
@@ -32,5 +33,6 @@ export function createDefaultLanguageRegistry(): LanguageRegistry {
   reg.register(new RustAdapter());
   reg.register(new JavaAdapter());
   reg.register(new CLanguageAdapter());
+  reg.register(new PhpAdapter());
   return reg;
 }
