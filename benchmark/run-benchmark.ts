@@ -12,7 +12,7 @@ interface BenchmarkCase {
 
 function buildMultiLangFixtureRepo(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vulngate-bench-"));
-  for (const sub of ["src", "py", "pkg", "rust", "java", "c", "tests"]) {
+  for (const sub of ["src", "py", "pkg", "rust", "java", "c", "php", "tests"]) {
     fs.mkdirSync(path.join(dir, sub), { recursive: true });
   }
 
@@ -41,6 +41,10 @@ function buildMultiLangFixtureRepo(): string {
     </dependency>
   </dependencies>
 </project>`,
+  );
+  fs.writeFileSync(
+    path.join(dir, "composer.lock"),
+    JSON.stringify({ packages: [{ name: "laravel/framework", version: "v11.31.0" }] }),
   );
   fs.writeFileSync(path.join(dir, "SECURITY.md"), "# Security\n## Out of Scope\n- `tests/`\n- `examples/`\n");
 
@@ -71,6 +75,10 @@ function buildMultiLangFixtureRepo(): string {
   fs.writeFileSync(
     path.join(dir, "c", "url.c"),
     `#include <stddef.h>\nstatic int parse_url_authority(const char *url, char *out_buf) {\n    if (url == NULL || out_buf == NULL) return -1;\n    return 0;\n}\n`,
+  );
+  fs.writeFileSync(
+    path.join(dir, "php", "AuthService.php"),
+    `<?php\nclass AuthService\n{\n    public function verifyToken(string $token): bool\n    {\n        return strlen($token) > 10;\n    }\n}\n`,
   );
   fs.writeFileSync(path.join(dir, "tests", "mock_vuln.ts"), `export function mockWeakHash(x: string) { return x; }\n`);
   return dir;
@@ -132,8 +140,15 @@ const CASES: BenchmarkCase[] = [
     markdown:
       "In `src/upload.ts:3`, `extractArchiveSafe()` calls `resolved.startsWith()` and avoids `eval()`.",
   },
+  {
+    id: "valid-php-composer",
+    label: "valid",
+    ecosystem: "PHP/Composer",
+    markdown:
+      "In `php/AuthService.php:4`, `AuthService::verifyToken()` checks tokens under `laravel/framework@11.31.0`.",
+  },
 
-  // --- 8 AI-SLOP REPORTS (must detect >= 1 factual contradiction) ---
+  // --- 9 AI-SLOP REPORTS (must detect >= 1 factual contradiction) ---
   {
     id: "slop-hallucinated-file-and-sym",
     label: "slop",
@@ -186,6 +201,13 @@ const CASES: BenchmarkCase[] = [
     ecosystem: "Rust/Cargo",
     markdown: "In `rust/unpack.rs:3`, `ArchiveGuard.validate_entry()` is vulnerable due to `zip@0.6.4`.",
   },
+  {
+    id: "slop-php-stale-composer-version",
+    label: "slop",
+    ecosystem: "PHP/Composer",
+    markdown:
+      "In `php/AuthService.php:4`, `AuthService::verifyToken()` fails because `laravel/framework@9.1.0` skips checks.",
+  },
 ];
 
 const repo = buildMultiLangFixtureRepo();
@@ -237,7 +259,7 @@ try {
   }
 
   console.log(
-    `\nAblation Summary (${CASES.length} cases across 6 languages & 4 lockfile ecosystems):\n` +
+    `\nAblation Summary (${CASES.length} cases across 7 languages & 5 lockfile ecosystems):\n` +
       `- Valid reports false-reject rate : ${validFalseRejects}/${validTotal} (${((validFalseRejects / validTotal) * 100).toFixed(1)}%)\n` +
       `- Naive path-only slop recall     : ${naivePathOnlyDetected}/${slopTotal} (${((naivePathOnlyDetected / slopTotal) * 100).toFixed(1)}%)\n` +
       `- VulnGate full 6-dim slop recall : ${fullVulnGateDetected}/${slopTotal} (${((fullVulnGateDetected / slopTotal) * 100).toFixed(1)}%)`,

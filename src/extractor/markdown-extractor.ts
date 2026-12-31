@@ -29,20 +29,21 @@ const JS_STACK_RE = new RegExp(
 );
 const PY_STACK_RE = /File\s+"([^"\r\n]+\.py)",\s+line\s+(\d+),\s+in\s+([A-Za-z_][A-Za-z0-9_]*)/g;
 
-// Backticked calls including arguments: `validator('json')`, `extractArchiveSafe(a, b)`, `stream.onAbort()`
-const BACKTICK_CALL_RE = /`([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)\([^)\r\n]{0,60}\)`/g;
+// Backticked calls including arguments: `validator('json')`, `extractArchiveSafe(a, b)`, `stream.onAbort()`, `AuthService::verifyToken()`
+const BACKTICK_CALL_RE =
+  /`([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]*)?)\([^)\r\n]{0,60}\)`/g;
 
-// Prose keyword + backticked symbol OR unmistakably code-shaped identifier (camelCase/snake_case/dotted/parens).
+// Prose keyword + backticked symbol OR unmistakably code-shaped identifier (camelCase/snake_case/dotted/::/parens).
 const PROSE_BACKTICK_SYM_RE =
-  /\b(?:function|method|handler|class|endpoint|symbol|helper)\s+`([A-Za-z_][A-Za-z0-9_]{2,}(?:\.[A-Za-z_][A-Za-z0-9_]{2,})?)(?:\([^)\r\n]{0,40}\))?`/gi;
+  /\b(?:function|method|handler|class|endpoint|symbol|helper)\s+`([A-Za-z_][A-Za-z0-9_]{2,}(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]{2,})?)(?:\([^)\r\n]{0,40}\))?`/gi;
 const PROSE_CODE_SHAPE_SYM_RE =
-  /\b(?:function|method|handler|class|endpoint|symbol)\s+([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?\(\)|[a-z][a-z0-9]*_[a-z0-9_]+|[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*|[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*)\b/g;
+  /\b(?:function|method|handler|class|endpoint|symbol)\s+([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]*)?\(\)|[a-z][a-z0-9]*_[a-z0-9_]+|[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*|[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*)\b/g;
 
-// Package version claims — allow sentence-ending punctuation like `tar@6.1.0.`!
+// Package version claims — supports npm `@scope/pkg`, Composer `vendor/pkg`, Go `host/org/repo`, and sentence-ending dots (`tar@6.1.0.`).
 const PKG_AT_VER_RE =
-  /(?:`|(?<![A-Za-z0-9_./-]))((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z][a-z0-9._-]{1,60})@v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.-]+)?)(?:`|(?![A-Za-z0-9_-]|\.\d))/g;
+  /(?:`|(?<![A-Za-z0-9_./-]))((?:@[a-z0-9][a-z0-9._-]*\/|(?:[a-z0-9][a-z0-9._-]*\/){1,2})?[a-z][a-z0-9._-]{1,60})@v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.-]+)?)(?:`|(?![A-Za-z0-9_-]|\.\d))/g;
 const PKG_WORD_VER_RE =
-  /\b(?:package|dependency|library|module)\s+`?((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z][a-z0-9._-]{1,50})`?\s+(?:version|v)\s*`?v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.-]+)?)`?(?![A-Za-z0-9_-]|\.\d)/gi;
+  /\b(?:package|dependency|library|module)\s+`?((?:@[a-z0-9][a-z0-9._-]*\/|(?:[a-z0-9][a-z0-9._-]*\/){1,2})?[a-z][a-z0-9._-]{1,50})`?\s+(?:version|v)\s*`?v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.-]+)?)`?(?![A-Za-z0-9_-]|\.\d)/gi;
 
 const CVE_RE = /\bCVE-\d{4}-\d{4,7}\b/gi;
 const CWE_RE = /\bCWE-\d{1,4}\b/gi;
@@ -264,7 +265,7 @@ export function extractClaimsFromMarkdown(markdown: string): ExtractedClaims {
   };
 
   const addSymbol = (raw: string): void => {
-    const cleaned = raw.replace(/\(\)$/, "").trim();
+    const cleaned = raw.replace(/\(\)$/, "").replace(/::/g, ".").trim();
     if (!isIgnoredSymbol(cleaned)) {
       symbols.add(cleaned);
     }
