@@ -6,6 +6,7 @@ export { PythonAdapter } from "./languages/python.js";
 export { GoAdapter } from "./languages/go.js";
 export { RustAdapter } from "./languages/rust.js";
 export { JavaAdapter } from "./languages/java.js";
+export { CLanguageAdapter } from "./languages/c-cpp.js";
 export { createDefaultLockfileRegistry, LockfileRegistry } from "./lockfiles/registry.js";
 export { NpmLockfileAdapter } from "./lockfiles/npm.js";
 export { PythonLockfileAdapter } from "./lockfiles/python.js";
