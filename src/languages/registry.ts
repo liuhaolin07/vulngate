@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { LanguageAdapter } from "../types.js";
 import { CLanguageAdapter } from "./c-cpp.js";
+import { CSharpAdapter } from "./csharp.js";
 import { GoAdapter } from "./go.js";
 import { JavaAdapter } from "./java.js";
 import { PhpAdapter } from "./php.js";
@@ -36,5 +37,6 @@ export function createDefaultLanguageRegistry(): LanguageRegistry {
   reg.register(new CLanguageAdapter());
   reg.register(new PhpAdapter());
   reg.register(new RubyAdapter());
+  reg.register(new CSharpAdapter());
   return reg;
 }
