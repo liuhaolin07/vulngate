@@ -4,17 +4,16 @@ VulnGate is structured around clean plugin interfaces (`LanguageAdapter`, `Lockf
 
 ## Upcoming Milestones
 
-- **v0.1 (Current)** — 6-dimension deterministic fact-checking engine, JS/TS (TypeScript Compiler API) + Python + Go + Rust + Java AST adapters, npm/pnpm/Python/Cargo/go.mod lockfile verifiers, GitHub blob permalink & stack-trace & diff extraction, `SECURITY.md` out-of-scope parser, Markdown/CLI/JSON/SARIF reporters, native Node 20 GitHub Action (`action.yml`), reproducible multi-language benchmark (`npm run bench`).
-- **v0.2 (Target: Jan 2027)** — C/C++ / PHP / Ruby / C# language adapters, Maven / Gradle / Composer / NuGet lockfile adapters, expanded anonymized real-CVE vs AI-slop public benchmark.
-- **v0.3 (Target: Feb 2027)** — Optional sandboxed PoC reproducer runner, Gitee / GitCode webhook adapters, npm publish & GitHub Marketplace listing.
+- **v0.1.0 (Shipped — 2026-12-30)** — 6-dimension deterministic fact-checking engine, JS/TS + Python + Go + Rust + Java AST adapters, npm/pnpm/Python/Cargo/go.mod lockfile verifiers, GitHub blob permalink & stack-trace & diff extraction, `SECURITY.md` out-of-scope parser, Markdown/CLI/JSON/SARIF reporters, composite GitHub Action.
+- **v0.2.0 (Prepared — 2026-12-31)** — C/C++ symbol adapter (`#7`), Maven/Gradle adapter with `<properties>` interpolation (`#8`), fabricated-body call verification, idempotent Action comment upserting, plugin contract tests, 16-case multi-language ablation benchmark (0/8 FP, 1/8 → 8/8 slop recall), npm OIDC publish workflow.
+- **v0.3.0 (Target: Jan–Feb 2027)** — PHP / Ruby / C# language adapters, Composer / NuGet lockfile adapters, optional sandboxed PoC reproducer runner, Gitee / GitCode webhook adapters, `README_ZH.md`, npm publish.
 
-## Starter `good first issue` Tasks for Contributors
+## Open `good first issue` Tasks
 
-1. `[Language] Add C/C++ symbol adapter (.c, .h, .cpp, .hpp)` (`src/languages/c-cpp.ts`)
-2. `[Language] Add PHP symbol adapter (.php: class, interface, function, method)` (`src/languages/php.ts`)
-3. `[Language] Add Ruby symbol adapter (.rb: class, module, def)` (`src/languages/ruby.ts`)
-4. `[Language] Add C# symbol adapter (.cs: class, record, interface, method)` (`src/languages/csharp.ts`)
-5. `[Lockfile] Add Maven pom.xml / Gradle build.gradle dependency adapter` (`src/lockfiles/maven.ts`)
-6. `[Lockfile] Add PHP composer.json / composer.lock dependency adapter` (`src/lockfiles/composer.ts`)
-7. `[Extractor] Add GitHub Advisory / HackerOne / Huntr structured field extractor` (`src/extractor/`)
-8. `[Benchmark] Add anonymized public real-CVE & AI-slop test fixtures to keep 0% false-reject rate` (`benchmark/`)
+Browse the live backlog on [GitHub Issues](https://github.com/liuhaolin07/vulngate/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22):
+
+1. `[Language] Add PHP symbol adapter (.php)` (`#2`)
+2. `[Language] Add Ruby symbol adapter (.rb)` (`#3`)
+3. `[Lockfile] Add PHP composer.json & composer.lock dependency adapter` (`#5`)
+4. `[Benchmark] Expand multi-language benchmark with anonymized public CVE and AI-slop report pairs` (`#6`)
+5. `[Language] Add C# symbol adapter (.cs)` / `[Lockfile] Add NuGet (.csproj / packages.lock.json)` / `[Docs] Add README_ZH.md`
