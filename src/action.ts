@@ -3,6 +3,8 @@ import path from "node:path";
 import { verifyReport } from "./engine.js";
 import { renderMarkdownCard } from "./reporters/markdown.js";
 
+const MARKER = "<!-- vulngate-fact-check -->";
+
 function getInput(name: string, fallback = ""): string {
   const envKey = `INPUT_${name.toUpperCase().replace(/ /g, "_")}`;
   return (process.env[envKey] ?? fallback).trim();
@@ -25,21 +27,52 @@ interface IssueEventPayload {
   };
 }
 
-async function postIssueComment(repoFullName: string, issueNumber: number, body: string, token: string): Promise<void> {
-  const url = `https://api.github.com/repos/${repoFullName}/issues/${issueNumber}/comments`;
-  const resp = await fetch(url, {
+interface GitHubComment {
+  id: number;
+  body?: string;
+}
+
+async function upsertIssueComment(
+  repoFullName: string,
+  issueNumber: number,
+  body: string,
+  token: string,
+): Promise<"created" | "updated"> {
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/vnd.github+json",
+    "Content-Type": "application/json",
+    "User-Agent": "vulngate-action",
+  };
+  const listUrl = `https://api.github.com/repos/${repoFullName}/issues/${issueNumber}/comments?per_page=100`;
+  const listResp = await fetch(listUrl, { headers });
+  if (listResp.ok) {
+    const existing = (await listResp.json()) as GitHubComment[];
+    const match = existing.find((c) => typeof c.body === "string" && c.body.includes(MARKER));
+    if (match) {
+      const patchUrl = `https://api.github.com/repos/${repoFullName}/issues/comments/${match.id}`;
+      const patchResp = await fetch(patchUrl, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ body }),
+      });
+      if (!patchResp.ok) {
+        throw new Error(`Failed to update GitHub comment (${patchResp.status}): ${await patchResp.text()}`);
+      }
+      return "updated";
+    }
+  }
+
+  const postUrl = `https://api.github.com/repos/${repoFullName}/issues/${issueNumber}/comments`;
+  const postResp = await fetch(postUrl, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "Content-Type": "application/json",
-      "User-Agent": "vulngate-action",
-    },
+    headers,
     body: JSON.stringify({ body }),
   });
-  if (!resp.ok) {
-    throw new Error(`Failed to post GitHub comment (${resp.status}): ${await resp.text()}`);
+  if (!postResp.ok) {
+    throw new Error(`Failed to post GitHub comment (${postResp.status}): ${await postResp.text()}`);
   }
+  return "created";
 }
 
 async function run(): Promise<void> {
@@ -85,7 +118,8 @@ async function run(): Promise<void> {
   );
 
   if (shouldComment && token && eventPayload?.issue?.number && eventPayload.repository?.full_name) {
-    await postIssueComment(eventPayload.repository.full_name, eventPayload.issue.number, card, token);
+    const mode = await upsertIssueComment(eventPayload.repository.full_name, eventPayload.issue.number, card, token);
+    console.log(`VulnGate comment ${mode} on issue #${eventPayload.issue.number}.`);
   }
 
   if (failOnContradictions && report.summary.contradicted > 0) {

@@ -205,6 +205,7 @@ export function verifySnippets(claims: ExtractedClaims, index: RepoIndex): Claim
     let bestScore = 0;
     let bestFile = candidateFiles[0]!;
     let bestWindowStart = 1;
+    let bestWindowChunk = "";
     const snippetLineCount = Math.max(1, snip.code.split(/\r?\n/).length);
 
     for (const file of candidateFiles) {
@@ -228,12 +229,40 @@ export function verifySnippets(claims: ExtractedClaims, index: RepoIndex): Claim
           bestScore = score;
           bestFile = file;
           bestWindowStart = start + 1;
+          bestWindowChunk = chunk;
         }
         if (bestScore >= 0.95) break;
       }
     }
 
-    if (bestScore >= 0.65) {
+    // Check for fabricated call expressions: a quoted snippet that borrows a real function signature
+    // while inventing function calls (e.g., strcpy/system/execSync) absent from the matched code window.
+    const CALL_EXCLUDE = new Set(["if", "for", "while", "switch", "catch", "return", "sizeof", "typeof", "function", "def", "new"]);
+    const snippetCalls = new Set<string>();
+    for (const cm of snip.code.matchAll(/\b([A-Za-z_][A-Za-z0-9_]{2,})\s*\(/g)) {
+      const cname = cm[1]!;
+      if (!CALL_EXCLUDE.has(cname.toLowerCase())) {
+        snippetCalls.add(cname);
+      }
+    }
+    const windowIdSet = new Set(extractSemanticTokens(bestWindowChunk));
+    const missingCalls = [...snippetCalls].filter((fn) => !windowIdSet.has(fn));
+    const hasFabricatedBodyCalls = snippetLineCount >= 2 && missingCalls.length >= 2 && missingCalls.length >= snippetCalls.size * 0.5;
+
+    if (hasFabricatedBodyCalls) {
+      results.push({
+        dimension: "code_snippet",
+        status: "contradicted",
+        claim: label,
+        message: `Quoted snippet references call(s) absent from \`${bestFile}\` near line ${bestWindowStart}: ${missingCalls.map((c) => `\`${c}()\``).join(", ")}.`,
+        evidence: {
+          bestFile,
+          nearLine: bestWindowStart,
+          similarity: bestScore,
+          missingCalls,
+        },
+      });
+    } else if (bestScore >= 0.65) {
       results.push({
         dimension: "code_snippet",
         status: "verified",

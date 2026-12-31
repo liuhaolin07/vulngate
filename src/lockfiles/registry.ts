@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { LockfileAdapter } from "../types.js";
 import { CargoGoModLockfileAdapter } from "./cargo-gomod.js";
+import { JvmLockfileAdapter } from "./maven-gradle.js";
 import { NpmLockfileAdapter } from "./npm.js";
 import { PythonLockfileAdapter } from "./python.js";
 
@@ -26,5 +27,6 @@ export function createDefaultLockfileRegistry(): LockfileRegistry {
   reg.register(new NpmLockfileAdapter());
   reg.register(new PythonLockfileAdapter());
   reg.register(new CargoGoModLockfileAdapter());
+  reg.register(new JvmLockfileAdapter());
   return reg;
 }

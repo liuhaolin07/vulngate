@@ -11,6 +11,7 @@ export { createDefaultLockfileRegistry, LockfileRegistry } from "./lockfiles/reg
 export { NpmLockfileAdapter } from "./lockfiles/npm.js";
 export { PythonLockfileAdapter } from "./lockfiles/python.js";
 export { CargoGoModLockfileAdapter } from "./lockfiles/cargo-gomod.js";
+export { JvmLockfileAdapter } from "./lockfiles/maven-gradle.js";
 export { renderMarkdownCard } from "./reporters/markdown.js";
 export { renderTerminalReport } from "./reporters/terminal.js";
 export { renderSarifReport } from "./reporters/sarif.js";
