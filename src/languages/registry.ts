@@ -5,6 +5,7 @@ import { GoAdapter } from "./go.js";
 import { JavaAdapter } from "./java.js";
 import { PhpAdapter } from "./php.js";
 import { PythonAdapter } from "./python.js";
+import { RubyAdapter } from "./ruby.js";
 import { RustAdapter } from "./rust.js";
 import { TypeScriptJavaScriptAdapter } from "./ts-js.js";
 
@@ -34,5 +35,6 @@ export function createDefaultLanguageRegistry(): LanguageRegistry {
   reg.register(new JavaAdapter());
   reg.register(new CLanguageAdapter());
   reg.register(new PhpAdapter());
+  reg.register(new RubyAdapter());
   return reg;
 }
