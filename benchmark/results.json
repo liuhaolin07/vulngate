@@ -1,67 +1,67 @@
 {
-  "suite_size": 44,
+  "suite_size": 46,
   "languages_covered": 12,
-  "lockfile_ecosystems_covered": 11,
-  "valid_total": 22,
+  "lockfile_ecosystems_covered": 12,
+  "valid_total": 23,
   "valid_false_rejects": 0,
-  "slop_total": 22,
-  "slop_detected": 22,
-  "warning_cases": 21,
+  "slop_total": 23,
+  "slop_detected": 23,
+  "warning_cases": 23,
   "progressive": [
     {
       "config": "A0: Path Exists Only",
       "valid_fp": 0,
-      "valid_total": 22,
+      "valid_total": 23,
       "slop_tp": 1,
-      "slop_total": 22,
-      "slop_recall": 0.0455
+      "slop_total": 23,
+      "slop_recall": 0.0435
     },
     {
       "config": "A1: + Line Bounds",
       "valid_fp": 0,
-      "valid_total": 22,
+      "valid_total": 23,
       "slop_tp": 3,
-      "slop_total": 22,
-      "slop_recall": 0.1364
+      "slop_total": 23,
+      "slop_recall": 0.1304
     },
     {
       "config": "A2: + Multi-Lang AST Symbols",
       "valid_fp": 0,
-      "valid_total": 22,
+      "valid_total": 23,
       "slop_tp": 9,
-      "slop_total": 22,
-      "slop_recall": 0.4091
+      "slop_total": 23,
+      "slop_recall": 0.3913
     },
     {
       "config": "A3: + Token-Overlap Snippets",
       "valid_fp": 0,
-      "valid_total": 22,
+      "valid_total": 23,
       "slop_tp": 10,
-      "slop_total": 22,
-      "slop_recall": 0.4545
+      "slop_total": 23,
+      "slop_recall": 0.4348
     },
     {
       "config": "A4: + Fabricated-Call Verifier",
       "valid_fp": 0,
-      "valid_total": 22,
+      "valid_total": 23,
       "slop_tp": 12,
-      "slop_total": 22,
-      "slop_recall": 0.5455
+      "slop_total": 23,
+      "slop_recall": 0.5217
     },
     {
       "config": "A5: + Lockfiles (Full Gate)",
       "valid_fp": 0,
-      "valid_total": 22,
-      "slop_tp": 22,
-      "slop_total": 22,
+      "valid_total": 23,
+      "slop_tp": 23,
+      "slop_total": 23,
       "slop_recall": 1
     }
   ],
   "leave_one_out": [
     {
       "removed": "path",
-      "slop_tp": 21,
-      "slop_total": 22,
+      "slop_tp": 22,
+      "slop_total": 23,
       "missed_count": 1,
       "missed_cases": [
         "slop-only-nonexistent-path"
@@ -69,8 +69,8 @@
     },
     {
       "removed": "line_bounds",
-      "slop_tp": 21,
-      "slop_total": 22,
+      "slop_tp": 22,
+      "slop_total": 23,
       "missed_count": 1,
       "missed_cases": [
         "slop-only-oob-line"
@@ -78,8 +78,8 @@
     },
     {
       "removed": "ast_symbol",
-      "slop_tp": 16,
-      "slop_total": 22,
+      "slop_tp": 17,
+      "slop_total": 23,
       "missed_count": 6,
       "missed_cases": [
         "slop-only-hallucinated-symbol",
@@ -92,8 +92,8 @@
     },
     {
       "removed": "snippet_overlap",
-      "slop_tp": 21,
-      "slop_total": 22,
+      "slop_tp": 22,
+      "slop_total": 23,
       "missed_count": 1,
       "missed_cases": [
         "slop-fabricated-snippet"
@@ -101,8 +101,8 @@
     },
     {
       "removed": "fabricated_calls",
-      "slop_tp": 20,
-      "slop_total": 22,
+      "slop_tp": 21,
+      "slop_total": 23,
       "missed_count": 2,
       "missed_cases": [
         "slop-c-fabricated-body",
@@ -112,8 +112,8 @@
     {
       "removed": "dependency",
       "slop_tp": 12,
-      "slop_total": 22,
-      "missed_count": 10,
+      "slop_total": 23,
+      "missed_count": 11,
       "missed_cases": [
         "slop-test-fixture-only",
         "slop-java-log4shell-stale-version",
@@ -124,7 +124,8 @@
         "slop-dart-stale-pub-version",
         "slop-elixir-stale-alias-version",
         "slop-deno-stale-peer-version",
-        "slop-nuget-stale-pascalcase"
+        "slop-nuget-stale-pascalcase",
+        "slop-cpp-stale-cmake-version"
       ]
     }
   ],
@@ -331,6 +332,15 @@
       "label": "valid",
       "ecosystem": "C#/NuGet",
       "verified": 4,
+      "contradicted": 0,
+      "warnings": 1,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-cpp-vcpkg-conan-cmake",
+      "label": "valid",
+      "ecosystem": "C++/CMake+vcpkg",
+      "verified": 5,
       "contradicted": 0,
       "warnings": 1,
       "factors_hit": []
@@ -572,6 +582,17 @@
       "id": "slop-nuget-stale-pascalcase",
       "label": "slop",
       "ecosystem": "C#/NuGet",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 1,
+      "factors_hit": [
+        "dependency"
+      ]
+    },
+    {
+      "id": "slop-cpp-stale-cmake-version",
+      "label": "slop",
+      "ecosystem": "C++/CMake",
       "verified": 2,
       "contradicted": 1,
       "warnings": 1,

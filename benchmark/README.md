@@ -1,6 +1,6 @@
 # VulnGate Ablation Benchmark Suite
 
-Reproducible evaluation across **44 paired reports (22 valid + 22 AI-slop)** spanning all **12 supported languages** (`TS/JS`, `Python`, `Go`, `Rust`, `Java`, `C/C++`, `PHP`, `Ruby`, `C#`, `Kotlin`, `Shell/Bash`, `Swift`) and all **11 lockfile ecosystems** (`npm`, `PyPI`, `Cargo`/`go.mod`, `Maven`/`Gradle`, `Composer`, `Gemfile.lock`, `Yarn Classic v1 & Berry`, `Dart/Flutter`, `Elixir Mix`, `Deno`, `.NET NuGet`).
+Reproducible evaluation across **46 paired reports (23 valid + 23 AI-slop)** spanning all **12 supported languages** (`TS/JS`, `Python`, `Go`, `Rust`, `Java`, `C/C++`, `PHP`, `Ruby`, `C#`, `Kotlin`, `Shell/Bash`, `Swift`) and all **12 lockfile ecosystems** (`npm`, `PyPI`, `Cargo`/`go.mod`, `Maven`/`Gradle`, `Composer`, `Gemfile.lock`, `Yarn Classic v1 & Berry`, `Dart/Flutter`, `Elixir Mix`, `Deno`, `.NET NuGet`, `C/C++ vcpkg/Conan/CMake`).
 
 ## Reproduce
 
@@ -18,12 +18,12 @@ Raw machine-readable output is committed in [results.json](results.json).
 
 | Configuration | Valid False-Reject | Slop Recall | Delta Recall |
 | --- | ---: | ---: | ---: |
-| `A0: Path Exists Only` | 0 / 22 (0.0%) | 1 / 22 (4.5%) | baseline |
-| `A1: + Line Bounds` | 0 / 22 (0.0%) | 3 / 22 (13.6%) | +9.1 pp |
-| `A2: + Multi-Lang AST Symbols` | 0 / 22 (0.0%) | 9 / 22 (40.9%) | +27.3 pp |
-| `A3: + Token-Overlap Snippets` | 0 / 22 (0.0%) | 10 / 22 (45.5%) | +4.5 pp |
-| `A4: + Fabricated-Call Verifier` | 0 / 22 (0.0%) | 12 / 22 (54.5%) | +9.1 pp |
-| **`A5: + Lockfiles (Full Gate)`** | **0 / 22 (0.0%)** | **22 / 22 (100.0%)** | **+45.5 pp** |
+| `A0: Path Exists Only` | 0 / 23 (0.0%) | 1 / 23 (4.3%) | baseline |
+| `A1: + Line Bounds` | 0 / 23 (0.0%) | 3 / 23 (13.0%) | +8.7 pp |
+| `A2: + Multi-Lang AST Symbols` | 0 / 23 (0.0%) | 9 / 23 (39.1%) | +26.1 pp |
+| `A3: + Token-Overlap Snippets` | 0 / 23 (0.0%) | 10 / 23 (43.5%) | +4.3 pp |
+| `A4: + Fabricated-Call Verifier` | 0 / 23 (0.0%) | 12 / 23 (52.2%) | +8.7 pp |
+| **`A5: + Lockfiles (Full Gate)`** | **0 / 23 (0.0%)** | **23 / 23 (100.0%)** | **+47.8 pp** |
 
 ### 2. Leave-One-Out (LOO) Ablation from Full Gate
 
@@ -31,12 +31,12 @@ Every verification factor carries strictly positive unique marginal value:
 
 | Removed Factor | Slop Recall | Missed When Removed | Unique Marginal Cases |
 | --- | ---: | ---: | --- |
-| `- path` | 21 / 22 (95.5%) | 1 | `slop-only-nonexistent-path` |
-| `- line_bounds` | 21 / 22 (95.5%) | 1 | `slop-only-oob-line` |
-| `- ast_symbol` | 16 / 22 (72.7%) | 6 | `slop-only-hallucinated-symbol`, `slop-c-hallucinated-symbol`, `slop-ruby-hash-hallucinated`, `slop-kotlin-hallucinated-method`, `slop-shell-hallucinated-func`, `slop-swift-hallucinated-method` |
-| `- snippet_overlap` | 21 / 22 (95.5%) | 1 | `slop-fabricated-snippet` |
-| `- fabricated_calls` | 20 / 22 (90.9%) | 2 | `slop-c-fabricated-body`, `slop-js-commonjs-fabricated-body` |
-| `- dependency` | 12 / 22 (54.5%) | 10 | `slop-test-fixture-only`, `slop-java-log4shell-stale-version`, `slop-rust-wrong-crate-version`, `slop-php-stale-composer-version`, `slop-ruby-stale-gem-version`, `slop-yarn-stale-version`, `slop-dart-stale-pub-version`, `slop-elixir-stale-alias-version`, `slop-deno-stale-peer-version`, `slop-nuget-stale-pascalcase` |
+| `- path` | 22 / 23 (95.7%) | 1 | `slop-only-nonexistent-path` |
+| `- line_bounds` | 22 / 23 (95.7%) | 1 | `slop-only-oob-line` |
+| `- ast_symbol` | 17 / 23 (73.9%) | 6 | `slop-only-hallucinated-symbol`, `slop-c-hallucinated-symbol`, `slop-ruby-hash-hallucinated`, `slop-kotlin-hallucinated-method`, `slop-shell-hallucinated-func`, `slop-swift-hallucinated-method` |
+| `- snippet_overlap` | 22 / 23 (95.7%) | 1 | `slop-fabricated-snippet` |
+| `- fabricated_calls` | 21 / 23 (91.3%) | 2 | `slop-c-fabricated-body`, `slop-js-commonjs-fabricated-body` |
+| `- dependency` | 12 / 23 (52.2%) | 11 | `slop-test-fixture-only`, `slop-java-log4shell-stale-version`, `slop-rust-wrong-crate-version`, `slop-php-stale-composer-version`, `slop-ruby-stale-gem-version`, `slop-yarn-stale-version`, `slop-dart-stale-pub-version`, `slop-elixir-stale-alias-version`, `slop-deno-stale-peer-version`, `slop-nuget-stale-pascalcase`, `slop-cpp-stale-cmake-version` |
 
 ### 3. Bugs Surfaced & Fixed by Ablation
 
@@ -50,4 +50,4 @@ Verified `.vulngate.json` (`ignorePaths`, `ignoreSymbols`, `ignoreDependencies`,
 
 ### 5. Scope & Reachability Warnings
 
-21 / 44 cases also surface non-blocking `SECURITY.md` / test-fixture or zero-external-reference reachability hints so maintainers retain final judgment without inflating contradiction rates.
+23 / 46 cases also surface non-blocking `SECURITY.md` / test-fixture or zero-external-reference reachability hints so maintainers retain final judgment without inflating contradiction rates.

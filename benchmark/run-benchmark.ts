@@ -90,6 +90,18 @@ function buildMultiLangFixtureRepo(): string {
     path.join(dir, "Directory.Packages.props"),
     `<Project><ItemGroup><PackageVersion Include="Serilog" Version="3.1.1" /></ItemGroup></Project>\n`,
   );
+  fs.writeFileSync(
+    path.join(dir, "vcpkg.json"),
+    JSON.stringify({ name: "demo-cpp", dependencies: [{ name: "openssl", "version>=": "3.2.1" }] }),
+  );
+  fs.writeFileSync(
+    path.join(dir, "conanfile.txt"),
+    `[requires]\nzlib/1.3.1@user/channel\n`,
+  );
+  fs.writeFileSync(
+    path.join(dir, "CMakeLists.txt"),
+    `cmake_minimum_required(VERSION 3.20)\nfind_package(Boost 1.83.0 REQUIRED)\n`,
+  );
   fs.writeFileSync(path.join(dir, "SECURITY.md"), "# Security\n## Out of Scope\n- `tests/`\n- `examples/`\n");
 
   fs.writeFileSync(
@@ -304,6 +316,12 @@ const CASES: BenchmarkCase[] = [
     ecosystem: "C#/NuGet",
     markdown: "In `cs/Headers.cs:4`, `Headers.TryAddSafe()` runs with `Newtonsoft.Json@13.0.3` and `Serilog@3.1.1`.",
   },
+  {
+    id: "valid-cpp-vcpkg-conan-cmake",
+    label: "valid",
+    ecosystem: "C++/CMake+vcpkg",
+    markdown: "In `c/url.c:2`, `parse_url_authority()` links `openssl@3.2.1`, `zlib@1.3.1`, and `Boost@1.83.0`.",
+  },
 
   // --- 13 AI-SLOP REPORTS targeting individual factual dimensions (must detect >= 1 contradiction) ---
   {
@@ -443,6 +461,12 @@ const CASES: BenchmarkCase[] = [
     ecosystem: "C#/NuGet",
     markdown: "In `cs/Headers.cs:4`, `Headers.TryAddSafe()` deserializes via vulnerable `Newtonsoft.Json@12.0.1`.",
   },
+  {
+    id: "slop-cpp-stale-cmake-version",
+    label: "slop",
+    ecosystem: "C++/CMake",
+    markdown: "In `c/url.c:2`, `parse_url_authority()` relies on vulnerable `Boost@1.70.0`.",
+  },
 ];
 
 function classifyContradiction(r: ClaimResult): Factor | null {
@@ -487,7 +511,7 @@ try {
   const validCases = perCase.filter((x) => x.c.label === "valid");
   const slopCases = perCase.filter((x) => x.c.label === "slop");
 
-  console.log(`### Per-Case Matrix (${CASES.length} cases across 12 languages & 11 lockfile ecosystems)\n`);
+  console.log(`### Per-Case Matrix (${CASES.length} cases across 12 languages & 12 lockfile ecosystems)\n`);
   console.log("| Case | Ecosystem | Type | Verified | Contradicted | Warnings | Factors Hit | Result |");
   console.log("| --- | --- | :-: | :-: | :-: | :-: | --- | :-: |");
   for (const { c, res, hitFactors } of perCase) {
@@ -594,7 +618,7 @@ try {
   }
 
   console.log(
-    `\nFull Gate Summary (${CASES.length} cases across 12 languages & 11 lockfile ecosystems):\n` +
+    `\nFull Gate Summary (${CASES.length} cases across 12 languages & 12 lockfile ecosystems):\n` +
       `- Valid reports false-reject rate : ${fullValidFp}/${validCases.length} (${((fullValidFp / validCases.length) * 100).toFixed(1)}%)\n` +
       `- Full gate slop recall           : ${fullSlopTp}/${slopCases.length} (${((fullSlopTp / slopCases.length) * 100).toFixed(1)}%)\n` +
       `- Cases with scope/reachability warnings: ${warningCases}/${CASES.length}`,
@@ -604,7 +628,7 @@ try {
     const payload = {
       suite_size: CASES.length,
       languages_covered: 12,
-      lockfile_ecosystems_covered: 11,
+      lockfile_ecosystems_covered: 12,
       valid_total: validCases.length,
       valid_false_rejects: fullValidFp,
       slop_total: slopCases.length,
