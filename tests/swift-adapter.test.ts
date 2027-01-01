@@ -26,7 +26,7 @@ describe("SwiftAdapter", () => {
       "    }",
       "",
       "    static func makeDefault() -> AuthService {",
-      "        AuthService(token: \"demo\")",
+      '        AuthService(token: "demo")',
       "    }",
       "}",
       "",
@@ -86,15 +86,15 @@ describe("SwiftAdapter", () => {
   it("skips nested block comments and string literals while tracking braces", () => {
     const code = [
       "struct Parser {",
-      "    let template = \"class NotARealClass { func nope() {} }\"",
-      "    let escaped = \"a \\\"quoted\\\" brace }\"",
+      '    let template = "class NotARealClass { func nope() {} }"',
+      '    let escaped = "a \\"quoted\\" brace }"',
       "    /* outer /* nested class Hidden { func hidden() {} } */ still comment } */",
       "    func parse() -> String {",
-      "        let multi = \"\"\"",
+      '        let multi = """',
       "        func notAFunction() {",
       "            class AlsoNotReal {",
-      "        \"\"\"",
-      "        let interpolated = \"value: \\(template.count)\"",
+      '        """',
+      '        let interpolated = "value: \\(template.count)"',
       "        return multi + interpolated",
       "    }",
       "}",
@@ -120,7 +120,11 @@ describe("SwiftAdapter", () => {
       "Quick.swift",
     );
     const qualified = syms.map((s) => `${s.kind}:${s.qualifiedName}`);
-    expect(qualified).toEqual(["class:Quick", "method:Quick.run", "function:after"]);
+    expect(qualified).toEqual([
+      "class:Quick",
+      "method:Quick.run",
+      "function:after",
+    ]);
   });
 
   it("supports backticked function names and skips directives and plain properties", () => {
@@ -132,35 +136,43 @@ describe("SwiftAdapter", () => {
       "",
     ].join("\n");
     const syms = adapter.extractSymbols(code, "Sources/Keywords.swift");
-    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual(["function:default"]);
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "function:default",
+    ]);
   });
 
   it("handles string interpolation with nested quotes and comment-like text", () => {
     const code = [
       "func logPath(_ suffix: String?) -> String {",
-      "    let log = \"path \\(suffix ?? \"/*\")\"",
+      '    let log = "path \\(suffix ?? "/*")"',
       "    return log",
       "}",
       "func after() {}",
       "",
     ].join("\n");
     const syms = adapter.extractSymbols(code, "Sources/Log.swift");
-    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual(["function:logPath", "function:after"]);
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "function:logPath",
+      "function:after",
+    ]);
   });
 
   it("matches the hash delimiters of raw string literals", () => {
     const code = [
-      "let sql = #\"\"\"",
-      "\"\"\" text",
+      'let sql = #"""',
+      '""" text',
       "func notAFunction() {}",
-      "\"\"\"#",
+      '"""#',
       "func real() {}",
-      "let pattern = #\"func alsoNotReal() {}\"#",
+      'let pattern = #"func alsoNotReal() {}"#',
       "func after() {}",
       "",
     ].join("\n");
     const syms = adapter.extractSymbols(code, "Sources/SQL.swift");
-    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual(["function:real", "function:after"]);
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "function:real",
+      "function:after",
+    ]);
   });
 
   it("closes type scopes that open and close on the same line", () => {
@@ -197,25 +209,31 @@ describe("SwiftAdapter", () => {
       "",
     ].join("\n");
     const syms = adapter.extractSymbols(code, "Sources/Outer+Inner.swift");
-    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual(["method:Outer.Inner.check", "function:outer"]);
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "method:Outer.Inner.check",
+      "function:outer",
+    ]);
   });
 
   it("does not end multiline strings at escaped triple quotes", () => {
     const code = [
       "func real() {}",
-      "let plain = \"\"\"",
-      "\\\"\"\" text",
+      'let plain = """',
+      '\\""" text',
       "func notAFunction() {}",
-      "\"\"\"",
-      "let raw = #\"\"\"",
-      "\\#\"\"\" text",
+      '"""',
+      'let raw = #"""',
+      '\\#""" text',
       "func alsoNotAFunction() {}",
-      "\"\"\"#",
+      '"""#',
       "func after() {}",
       "",
     ].join("\n");
     const syms = adapter.extractSymbols(code, "Sources/Multiline.swift");
-    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual(["function:real", "function:after"]);
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "function:real",
+      "function:after",
+    ]);
   });
 
   it("skips extended regex literals before comment and brace handling", () => {
@@ -302,30 +320,38 @@ describe("SwiftAdapter", () => {
       "",
     ].join("\n");
     const syms = adapter.extractSymbols(code, "Sources/RegexComment.swift");
-    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual(["function:real"]);
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "function:real",
+    ]);
   });
 
   it("persists interpolation state across multiline strings", () => {
     const code = [
       "func real() {}",
-      "let text = \"\"\"",
+      'let text = """',
       "  value \\(",
-      "    \"\"\"",
+      '    """',
       "    func fabricated() {}",
-      "    \"\"\"",
+      '    """',
       "  )",
-      "\"\"\"",
+      '"""',
       "func after() {}",
       "",
     ].join("\n");
-    const syms = adapter.extractSymbols(code, "Sources/MultilineInterpolation.swift");
-    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual(["function:real", "function:after"]);
+    const syms = adapter.extractSymbols(
+      code,
+      "Sources/MultilineInterpolation.swift",
+    );
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "function:real",
+      "function:after",
+    ]);
   });
 
   it("tracks nested block comments inside interpolations", () => {
     const code = [
       "func real() {}",
-      "let log = \"\\( /* outer /* inner */ ) */ \"/*\" )\"",
+      'let log = "\\( /* outer /* inner */ ) */ "/*" )"',
       "funcafter_fake_marker()",
       "func after() {}",
       "",
@@ -335,5 +361,87 @@ describe("SwiftAdapter", () => {
     expect(qualified).toContain("function:real");
     expect(qualified).toContain("function:after");
     expect(qualified).not.toContain("function:funcafter_fake_marker");
+  });
+
+  it("recognizes bare-slash regex literals before scanning comments", () => {
+    const code = ["let pattern = /[\\/*]/", "func real() {}", ""].join("\n");
+    const syms = adapter.extractSymbols(code, "Sources/BareRegex.swift");
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "function:real",
+    ]);
+  });
+
+  it("keeps local functions out of the enclosing type member namespace", () => {
+    const code = [
+      "class Service {",
+      "    func run() {",
+      "        func check() {}",
+      "    }",
+      "}",
+      "func after() {}",
+      "",
+    ].join("\n");
+    const syms = adapter.extractSymbols(code, "Sources/LocalFunction.swift");
+    const qualified = syms.map((s) => `${s.kind}:${s.qualifiedName}`);
+    expect(qualified).toContain("class:Service");
+    expect(qualified).toContain("method:Service.run");
+    expect(qualified).toContain("function:after");
+    expect(qualified).not.toContain("method:Service.check");
+  });
+
+  it("parses member declarations that share a line with their type", () => {
+    const code = [
+      "struct Parser { func check() {} }",
+      "func after() {}",
+      "",
+    ].join("\n");
+    const syms = adapter.extractSymbols(code, "Sources/SameLineMember.swift");
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "class:Parser",
+      "method:Parser.check",
+      "function:after",
+    ]);
+  });
+
+  it("recognizes regex comment groups only outside character classes", () => {
+    const code = ["let pattern = #/[(?#]/#", "func real() {}", ""].join("\n");
+    const syms = adapter.extractSymbols(
+      code,
+      "Sources/RegexClassComment.swift",
+    );
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "function:real",
+    ]);
+  });
+
+  it("skips line comments in multiline extended regex literals", () => {
+    const code = [
+      "let pattern = #/",
+      "a # comment with [",
+      "b",
+      "/#",
+      "func real() {}",
+      "",
+    ].join("\n");
+    const syms = adapter.extractSymbols(code, "Sources/MultilineRegex.swift");
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "function:real",
+    ]);
+  });
+
+  it("preserves physical newlines when skipping string escapes", () => {
+    const code = [
+      'let text = """',
+      "line \\",
+      "continued",
+      '"""',
+      "func real() {}",
+      "",
+    ].join("\n");
+    const syms = adapter.extractSymbols(code, "Sources/EscapedNewline.swift");
+    expect(syms.map((s) => `${s.kind}:${s.qualifiedName}`)).toEqual([
+      "function:real",
+    ]);
+    expect(syms[0]?.startLine).toBe(5);
   });
 });

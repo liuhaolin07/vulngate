@@ -34,6 +34,15 @@ function codeFrame(interp = false): Frame {
   };
 }
 
+/** True when a `/` at this code position starts a regex literal, not division. */
+function canStartRegex(prefix: string): boolean {
+  const trimmed = prefix.trimEnd();
+  if (trimmed === "") return true;
+  const last = trimmed[trimmed.length - 1]!;
+  if ("=(,:[{;!&|?~^+-*%<>".includes(last)) return true;
+  return /\b(?:return|try|await|case|in|where|throw|yield)$/.test(trimmed);
+}
+
 /**
  * Scans the whole file once, preserving code and braces per line while removing
  * comments and string/regex literal contents. String interpolations, nested
@@ -76,6 +85,10 @@ function cleanSource(content: string): string[] {
           i += esc.length + 1;
           continue;
         }
+        if (next === "\n") {
+          i += esc.length;
+          continue;
+        }
         i += esc.length + (next === undefined ? 0 : 1);
         continue;
       }
@@ -100,9 +113,18 @@ function cleanSource(content: string): string[] {
         i += 2;
         continue;
       }
-      if (ch === "(" && text.startsWith("(?#", i)) {
+      if (!top.inClass && ch === "(" && text.startsWith("(?#", i)) {
         top.regexComment = true;
         i += 3;
+        continue;
+      }
+      if (
+        !top.inClass &&
+        top.hashes > 0 &&
+        ch === "#" &&
+        (i === 0 || /\s/.test(text[i - 1] ?? ""))
+      ) {
+        while (i < text.length && text[i] !== "\n") i++;
         continue;
       }
       if (top.inClass) {
@@ -199,6 +221,15 @@ function cleanSource(content: string): string[] {
       }
       continue;
     }
+    if (ch === "/" && canStartRegex(current)) {
+      stack.push({
+        ...codeFrame(),
+        kind: "regex",
+      });
+      i++;
+      if (!top.interp) hide();
+      continue;
+    }
     if (ch === '"') {
       if (text.startsWith('"""', i)) {
         stack.push({
@@ -254,66 +285,95 @@ export class SwiftAdapter implements LanguageAdapter {
   extractSymbols(content: string, relativePath: string): SymbolInfo[] {
     const lines = cleanSource(content);
     const symbols: SymbolInfo[] = [];
-    const typeStack: Array<{ name: string; depth: number; opened: boolean }> = [];
+    const typeStack: Array<{ name: string; depth: number; opened: boolean }> =
+      [];
     let braceDepth = 0;
 
-    for (let i = 0; i < lines.length; i++) {
-      const lineNo = i + 1;
-      const cleaned = lines[i] ?? "";
-      const trimmed = cleaned.trim();
+    const handleSegment = (segment: string, lineNo: number) => {
+      const trimmed = segment.trim();
+      if (!trimmed || trimmed.startsWith("#")) return;
 
-      if (trimmed && !trimmed.startsWith("#")) {
-        const fnMatch = cleaned.match(SWIFT_FUNC_RE);
-        if (fnMatch) {
-          const name = fnMatch[1] ?? fnMatch[2]!;
-          const owner = typeStack[typeStack.length - 1];
+      const fnMatch = trimmed.match(SWIFT_FUNC_RE);
+      if (fnMatch) {
+        const name = fnMatch[1] ?? fnMatch[2]!;
+        const owner = typeStack[typeStack.length - 1];
+        if (owner) {
+          if (braceDepth !== owner.depth) return;
           symbols.push({
             name,
-            qualifiedName: owner ? `${owner.name}.${name}` : name,
-            kind: owner ? "method" : "function",
+            qualifiedName: `${owner.name}.${name}`,
+            kind: "method",
             filePath: relativePath,
             startLine: lineNo,
             endLine: lineNo,
           });
-        } else {
-          const typeMatch = cleaned.match(SWIFT_TYPE_RE);
-          if (typeMatch) {
-            const kw = typeMatch[1]!;
-            const rawName = typeMatch[2]!;
-            const name = rawName
-              .split(".")
-              .map((part) => (part.startsWith("`") && part.endsWith("`") ? part.slice(1, -1) : part))
-              .join(".");
-            if (kw !== "extension") {
-              symbols.push({
-                name,
-                qualifiedName: name,
-                kind: kw === "protocol" ? "interface" : "class",
-                filePath: relativePath,
-                startLine: lineNo,
-                endLine: lineNo,
-              });
-            }
-            typeStack.push({ name, depth: braceDepth + 1, opened: false });
-          }
+        } else if (braceDepth === 0) {
+          symbols.push({
+            name,
+            qualifiedName: name,
+            kind: "function",
+            filePath: relativePath,
+            startLine: lineNo,
+            endLine: lineNo,
+          });
         }
+        return;
       }
 
+      const typeMatch = trimmed.match(SWIFT_TYPE_RE);
+      if (typeMatch) {
+        const kw = typeMatch[1]!;
+        const rawName = typeMatch[2]!;
+        const name = rawName
+          .split(".")
+          .map((part) =>
+            part.startsWith("`") && part.endsWith("`")
+              ? part.slice(1, -1)
+              : part,
+          )
+          .join(".");
+        if (kw !== "extension") {
+          symbols.push({
+            name,
+            qualifiedName: name,
+            kind: kw === "protocol" ? "interface" : "class",
+            filePath: relativePath,
+            startLine: lineNo,
+            endLine: lineNo,
+          });
+        }
+        typeStack.push({ name, depth: braceDepth + 1, opened: false });
+      }
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const lineNo = i + 1;
+      const cleaned = lines[i] ?? "";
+      let segment = "";
+
       for (const ch of cleaned) {
-        if (ch === "{") {
-          braceDepth++;
-          for (const entry of typeStack) {
-            if (!entry.opened && braceDepth >= entry.depth) entry.opened = true;
+        if (ch === "{" || ch === "}" || ch === ";") {
+          handleSegment(segment, lineNo);
+          segment = "";
+          if (ch === "{") {
+            braceDepth++;
+            for (const entry of typeStack) {
+              if (!entry.opened && braceDepth >= entry.depth)
+                entry.opened = true;
+            }
+          } else if (ch === "}") {
+            braceDepth--;
+            while (typeStack.length > 0) {
+              const top = typeStack[typeStack.length - 1]!;
+              if (top.opened && braceDepth < top.depth) typeStack.pop();
+              else break;
+            }
           }
-        } else if (ch === "}") {
-          braceDepth--;
-          while (typeStack.length > 0) {
-            const top = typeStack[typeStack.length - 1]!;
-            if (top.opened && braceDepth < top.depth) typeStack.pop();
-            else break;
-          }
+        } else {
+          segment += ch;
         }
       }
+      handleSegment(segment, lineNo);
     }
 
     return symbols;
