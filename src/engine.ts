@@ -185,12 +185,12 @@ function summarizeResults(results: ClaimResult[]): VerificationSummary {
   };
 }
 
-export function verifyReport(options: VerifyOptions): VerificationReport {
-  const langReg = options.languageRegistry ?? createDefaultLanguageRegistry();
-  const lockReg = options.lockfileRegistry ?? createDefaultLockfileRegistry();
-
-  const index = buildRepoIndex(options.repoPath, langReg, lockReg, options.securityMdPath);
-  const extracted = extractClaimsFromMarkdown(options.reportMarkdown);
+export function verifyWithIndex(
+  index: RepoIndex,
+  reportMarkdown: string,
+  reportSource = "<markdown>",
+): VerificationReport {
+  const extracted = extractClaimsFromMarkdown(reportMarkdown);
 
   // Ensure any mentioned text files not covered by language/lockfile adapters can still be verified for lines/snippets.
   for (const p of extracted.filePaths) {
@@ -219,7 +219,7 @@ export function verifyReport(options: VerifyOptions): VerificationReport {
   return {
     toolVersion: TOOL_VERSION,
     repoPath: index.repoPath,
-    reportSource: options.reportSource ?? "<markdown>",
+    reportSource,
     indexedFiles: index.files.size,
     indexedSymbols: index.symbols.length,
     indexedDependencies: index.dependencies.size,
@@ -227,4 +227,12 @@ export function verifyReport(options: VerifyOptions): VerificationReport {
     results,
     summary: summarizeResults(results),
   };
+}
+
+export function verifyReport(options: VerifyOptions): VerificationReport {
+  const langReg = options.languageRegistry ?? createDefaultLanguageRegistry();
+  const lockReg = options.lockfileRegistry ?? createDefaultLockfileRegistry();
+
+  const index = buildRepoIndex(options.repoPath, langReg, lockReg, options.securityMdPath);
+  return verifyWithIndex(index, options.reportMarkdown, options.reportSource ?? "<markdown>");
 }

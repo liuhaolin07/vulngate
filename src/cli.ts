@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Command } from "commander";
+import { renderBatchMarkdown, renderBatchSarif, renderBatchTerminal, verifyReportsBatch } from "./batch.js";
 import { TOOL_VERSION, verifyReport } from "./engine.js";
 import { serveMcpStdio } from "./mcp.js";
 import { renderMarkdownCard } from "./reporters/markdown.js";
@@ -72,6 +73,67 @@ program
 
     if (opts.failOnContradictions && result.summary.contradicted > 0) {
       process.exit(1);
+    }
+  });
+
+program
+  .command("batch")
+  .description("Index a repository once and triage all Markdown vulnerability reports in a directory")
+  .requiredOption("-d, --reports-dir <dir>", "Directory containing incoming Markdown reports")
+  .option("--repo <dir>", "Path to the target repository", ".")
+  .option("--security-md <file>", "Optional custom path to SECURITY.md")
+  .option("-f, --format <fmt>", "Output format: terminal | markdown | json | sarif", "terminal")
+  .option("-o, --output <file>", "Write formatted batch report to a file")
+  .option("--fail-on-contradictions", "Exit with code 1 when any report contains contradictions", false)
+  .option("--fail-on-ratio <ratio>", "Exit with code 1 when any report's contradiction ratio meets or exceeds this threshold (0-1)")
+  .action((opts: {
+    reportsDir: string;
+    repo: string;
+    securityMd?: string;
+    format: string;
+    output?: string;
+    failOnContradictions: boolean;
+    failOnRatio?: string;
+  }) => {
+    const batch = verifyReportsBatch({
+      repoPath: opts.repo,
+      reportsDir: opts.reportsDir,
+      securityMdPath: opts.securityMd,
+    });
+
+    let rendered: string;
+    switch (opts.format.toLowerCase()) {
+      case "markdown":
+      case "md":
+        rendered = renderBatchMarkdown(batch);
+        break;
+      case "json":
+        rendered = JSON.stringify(batch, null, 2);
+        break;
+      case "sarif":
+        rendered = JSON.stringify(renderBatchSarif(batch), null, 2);
+        break;
+      default:
+        rendered = renderBatchTerminal(batch);
+        break;
+    }
+
+    if (opts.output) {
+      const outAbs = path.resolve(opts.output);
+      fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+      fs.writeFileSync(outAbs, rendered, "utf-8");
+    } else {
+      console.log(rendered);
+    }
+
+    if (opts.failOnContradictions && batch.totalContradictions > 0) {
+      process.exit(1);
+    }
+    if (opts.failOnRatio !== undefined) {
+      const threshold = Number.parseFloat(opts.failOnRatio);
+      if (Number.isFinite(threshold) && batch.reports.some((r) => r.summary.contradictionRatio >= threshold)) {
+        process.exit(1);
+      }
     }
   });
 
