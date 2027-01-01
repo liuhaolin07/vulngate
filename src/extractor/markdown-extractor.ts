@@ -5,7 +5,7 @@ const POC_HEADING_RE = /^#{1,4}\s+(?:poc|proof\s+of\s+concept|repro(?:duction|du
 
 // Curated real source/config/doc file extensions — longest variants first so `.cs`/`.tsx`/`.kts` never truncate to `.c`/`.ts`/`.kt`.
 const KNOWN_EXTS =
-  "(?:tsx|ts|mts|cts|jsx|js|mjs|cjs|pyi|py|go|rs|java|kts|kt|scala|cpp|cxx|cc|hpp|cs|c|h|php|rb|swift|lua|bash|zsh|sh|ps1|sql|json|ya?ml|toml|xml|xhtml|html?|css|scss|less|markdown|md|txt|env|lock|gradle|cfg|ini|conf|proto|graphql|gql|vue|svelte|ets|dockerfile|mk)";
+  "(?:tsx|ts|mts|cts|jsx|js|mjs|cjs|pyi|py|go|rs|java|kts|kt|scala|cpp|cxx|cc|hpp|cs|c|h|php|rb|swift|dart|exs|ex|lua|bash|zsh|sh|ps1|sql|jsonc|json|ya?ml|toml|xml|xhtml|html?|css|scss|less|markdown|md|txt|env|lock|props|gradle|cfg|ini|conf|proto|graphql|gql|vue|svelte|ets|dockerfile|mk)";
 
 const FILE_LINE_RE = new RegExp(
   `(?<![A-Za-z0-9_/@.-])([A-Za-z0-9_.-]+(?:\\/[A-Za-z0-9_.\\-[\\]]+)+\\.${KNOWN_EXTS})(?:(?::|#L)(\\d+)(?:(?:-|-#L)(\\d+))?)?(?![A-Za-z0-9_/-])`,
@@ -44,9 +44,9 @@ const PROSE_BACKTICK_SYM_RE =
 const PROSE_CODE_SHAPE_SYM_RE =
   /\b(?:function|method|handler|class|endpoint|symbol)\s+([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]*)?\(\)|[a-z][a-z0-9]*_[a-z0-9_]+|[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*|[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*)\b/g;
 
-// Package version claims — supports npm `@scope/pkg`, Composer `vendor/pkg`, Go `host/org/repo`, and sentence-ending dots (`tar@6.1.0.`).
+// Package version claims — supports npm `@scope/pkg`, NuGet PascalCase (`Newtonsoft.Json`), Composer `vendor/pkg`, Go `host/org/repo`, and sentence-ending dots (`tar@6.1.0.`).
 const PKG_AT_VER_RE =
-  /(?:`|(?<![A-Za-z0-9_./-]))((?:@[a-z0-9][a-z0-9._-]*\/|(?:[a-z0-9][a-z0-9._-]*\/){1,2})?[a-z][a-z0-9._-]{1,60})@v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.-]+)?)(?:`|(?![A-Za-z0-9_-]|\.\d))/g;
+  /(?:`|(?<![A-Za-z0-9_./-]))((?:@[A-Za-z0-9][A-Za-z0-9._-]*\/|(?:[A-Za-z0-9][A-Za-z0-9._-]*\/){1,2})?[A-Za-z][A-Za-z0-9._-]{1,60})@v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.-]+)?)(?:`|(?![A-Za-z0-9_-]|\.\d))/g;
 const PKG_WORD_VER_RE =
   /\b(?:package|dependency|library|module)\s+`?((?:@[a-z0-9][a-z0-9._-]*\/|(?:[a-z0-9][a-z0-9._-]*\/){1,2})?[a-z][a-z0-9._-]{1,50})`?\s+(?:version|v)\s*`?v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.-]+)?)`?(?![A-Za-z0-9_-]|\.\d)/gi;
 

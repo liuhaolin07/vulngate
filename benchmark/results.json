@@ -1,67 +1,67 @@
 {
-  "suite_size": 36,
+  "suite_size": 44,
   "languages_covered": 12,
-  "lockfile_ecosystems_covered": 7,
-  "valid_total": 18,
+  "lockfile_ecosystems_covered": 11,
+  "valid_total": 22,
   "valid_false_rejects": 0,
-  "slop_total": 18,
-  "slop_detected": 18,
-  "warning_cases": 19,
+  "slop_total": 22,
+  "slop_detected": 22,
+  "warning_cases": 21,
   "progressive": [
     {
       "config": "A0: Path Exists Only",
       "valid_fp": 0,
-      "valid_total": 18,
+      "valid_total": 22,
       "slop_tp": 1,
-      "slop_total": 18,
-      "slop_recall": 0.0556
+      "slop_total": 22,
+      "slop_recall": 0.0455
     },
     {
       "config": "A1: + Line Bounds",
       "valid_fp": 0,
-      "valid_total": 18,
+      "valid_total": 22,
       "slop_tp": 3,
-      "slop_total": 18,
-      "slop_recall": 0.1667
+      "slop_total": 22,
+      "slop_recall": 0.1364
     },
     {
       "config": "A2: + Multi-Lang AST Symbols",
       "valid_fp": 0,
-      "valid_total": 18,
+      "valid_total": 22,
       "slop_tp": 9,
-      "slop_total": 18,
-      "slop_recall": 0.5
+      "slop_total": 22,
+      "slop_recall": 0.4091
     },
     {
       "config": "A3: + Token-Overlap Snippets",
       "valid_fp": 0,
-      "valid_total": 18,
+      "valid_total": 22,
       "slop_tp": 10,
-      "slop_total": 18,
-      "slop_recall": 0.5556
+      "slop_total": 22,
+      "slop_recall": 0.4545
     },
     {
       "config": "A4: + Fabricated-Call Verifier",
       "valid_fp": 0,
-      "valid_total": 18,
+      "valid_total": 22,
       "slop_tp": 12,
-      "slop_total": 18,
-      "slop_recall": 0.6667
+      "slop_total": 22,
+      "slop_recall": 0.5455
     },
     {
       "config": "A5: + Lockfiles (Full Gate)",
       "valid_fp": 0,
-      "valid_total": 18,
-      "slop_tp": 18,
-      "slop_total": 18,
+      "valid_total": 22,
+      "slop_tp": 22,
+      "slop_total": 22,
       "slop_recall": 1
     }
   ],
   "leave_one_out": [
     {
       "removed": "path",
-      "slop_tp": 17,
-      "slop_total": 18,
+      "slop_tp": 21,
+      "slop_total": 22,
       "missed_count": 1,
       "missed_cases": [
         "slop-only-nonexistent-path"
@@ -69,8 +69,8 @@
     },
     {
       "removed": "line_bounds",
-      "slop_tp": 17,
-      "slop_total": 18,
+      "slop_tp": 21,
+      "slop_total": 22,
       "missed_count": 1,
       "missed_cases": [
         "slop-only-oob-line"
@@ -78,8 +78,8 @@
     },
     {
       "removed": "ast_symbol",
-      "slop_tp": 12,
-      "slop_total": 18,
+      "slop_tp": 16,
+      "slop_total": 22,
       "missed_count": 6,
       "missed_cases": [
         "slop-only-hallucinated-symbol",
@@ -92,8 +92,8 @@
     },
     {
       "removed": "snippet_overlap",
-      "slop_tp": 17,
-      "slop_total": 18,
+      "slop_tp": 21,
+      "slop_total": 22,
       "missed_count": 1,
       "missed_cases": [
         "slop-fabricated-snippet"
@@ -101,8 +101,8 @@
     },
     {
       "removed": "fabricated_calls",
-      "slop_tp": 16,
-      "slop_total": 18,
+      "slop_tp": 20,
+      "slop_total": 22,
       "missed_count": 2,
       "missed_cases": [
         "slop-c-fabricated-body",
@@ -112,15 +112,19 @@
     {
       "removed": "dependency",
       "slop_tp": 12,
-      "slop_total": 18,
-      "missed_count": 6,
+      "slop_total": 22,
+      "missed_count": 10,
       "missed_cases": [
         "slop-test-fixture-only",
         "slop-java-log4shell-stale-version",
         "slop-rust-wrong-crate-version",
         "slop-php-stale-composer-version",
         "slop-ruby-stale-gem-version",
-        "slop-yarn-stale-version"
+        "slop-yarn-stale-version",
+        "slop-dart-stale-pub-version",
+        "slop-elixir-stale-alias-version",
+        "slop-deno-stale-peer-version",
+        "slop-nuget-stale-pascalcase"
       ]
     }
   ],
@@ -293,6 +297,42 @@
       "verified": 4,
       "contradicted": 0,
       "warnings": 0,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-dart-pubspec-lock",
+      "label": "valid",
+      "ecosystem": "Dart/Pub",
+      "verified": 4,
+      "contradicted": 0,
+      "warnings": 0,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-elixir-mix-lock-alias",
+      "label": "valid",
+      "ecosystem": "Elixir/Mix",
+      "verified": 4,
+      "contradicted": 0,
+      "warnings": 0,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-deno-v4-jsr-npm",
+      "label": "valid",
+      "ecosystem": "Deno/JSR+npm",
+      "verified": 4,
+      "contradicted": 0,
+      "warnings": 0,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-nuget-pascalcase-lock",
+      "label": "valid",
+      "ecosystem": "C#/NuGet",
+      "verified": 4,
+      "contradicted": 0,
+      "warnings": 1,
       "factors_hit": []
     },
     {
@@ -491,6 +531,50 @@
       "verified": 2,
       "contradicted": 1,
       "warnings": 0,
+      "factors_hit": [
+        "dependency"
+      ]
+    },
+    {
+      "id": "slop-dart-stale-pub-version",
+      "label": "slop",
+      "ecosystem": "Dart/Pub",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "dependency"
+      ]
+    },
+    {
+      "id": "slop-elixir-stale-alias-version",
+      "label": "slop",
+      "ecosystem": "Elixir/Mix",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "dependency"
+      ]
+    },
+    {
+      "id": "slop-deno-stale-peer-version",
+      "label": "slop",
+      "ecosystem": "Deno/JSR+npm",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "dependency"
+      ]
+    },
+    {
+      "id": "slop-nuget-stale-pascalcase",
+      "label": "slop",
+      "ecosystem": "C#/NuGet",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 1,
       "factors_hit": [
         "dependency"
       ]

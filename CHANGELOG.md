@@ -3,6 +3,18 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.7.0] - 2027-01-01
+
+### Added
+- **Dart / Flutter lockfile adapter** (`src/lockfiles/dart.ts`): zero-dependency support for `pubspec.lock` (`hosted` vs `sdk`/`path`/`git`) and `pubspec.yaml` constraints, contributed by `@atharvmantri` (`#59`, closes `#35`).
+- **Elixir Mix lockfile adapter** (`src/lockfiles/elixir.ts`): zero-dependency support for `mix.lock` (using the Hex package atom for aliased lock keys) and `mix.exs` (`defp deps do ... end` and inline `deps: [...]`), contributed by `@atharvmantri` (`#60`, closes `#34`).
+- **Deno lockfile adapter** (`src/lockfiles/deno.ts`): zero-dependency support for `deno.json` / `deno.jsonc` (`npm:`/`jsr:` imports, comment/trailing-comma stripping) and `deno.lock` v3 & v4 (with npm peer-suffix stripping), contributed by `@atharvmantri` (`#61`, closes `#36`).
+- **.NET NuGet lockfile adapter** (`src/lockfiles/nuget.ts`): zero-dependency support for `packages.lock.json` (across target frameworks, skipping project refs) and `Directory.Packages.props` (`<PackageVersion>` with comment/`$(Prop)`/`*` guards), contributed by `@atharvmantri` (`#62`, closes `#21`).
+- **44-case full-coverage ablation benchmark** (`benchmark/run-benchmark.ts`, `benchmark/results.json`): expands evaluation across **all 12 languages & 11 lockfile ecosystems** (`0/22` valid false rejects, `1/22 → 22/22` slop recall, strictly positive LOO marginal value on every factor, `6/6` policy & batch digest checks PASS).
+
+### Fixed
+- **PascalCase / mixed-case `pkg@version` extraction** (`src/extractor/markdown-extractor.ts`): widened `PKG_AT_VER_RE` to allow uppercase letters so NuGet packages (`Newtonsoft.Json@13.0.3`, `Serilog@3.1.1`) and mixed-case Go module paths are extracted and verified end-to-end; added `dart`, `exs`, `ex`, `jsonc`, and `props` to `KNOWN_EXTS`.
+
 ## [0.6.0] - 2027-01-01
 
 ### Added

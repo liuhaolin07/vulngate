@@ -61,6 +61,35 @@ function buildMultiLangFixtureRepo(): string {
     path.join(dir, "yarn.lock"),
     `__metadata:\n  version: 8\n\n"@scope/auth@npm:^2.1.0, @scope/auth@npm:^2.2.0":\n  version: 2.2.3\n  resolution: "@scope/auth@npm:2.2.3"\n`,
   );
+  fs.writeFileSync(
+    path.join(dir, "pubspec.lock"),
+    `packages:\n  http:\n    source: hosted\n    version: "1.2.1"\n`,
+  );
+  fs.writeFileSync(
+    path.join(dir, "mix.lock"),
+    `%{\n  "ex_doc_alias": {:hex, :ex_doc, "0.34.2", "abc", [:mix], [], "hexpm", "def"},\n  "phoenix": {:hex, :phoenix, "1.7.14", "abc", [:mix], [], "hexpm", "def"},\n}\n`,
+  );
+  fs.writeFileSync(
+    path.join(dir, "deno.lock"),
+    JSON.stringify({
+      version: "4",
+      jsr: { "@std/assert@1.0.6": {} },
+      npm: { "react-dom@18.3.1_react@18.3.1": {} },
+    }),
+  );
+  fs.writeFileSync(
+    path.join(dir, "packages.lock.json"),
+    JSON.stringify({
+      version: 1,
+      dependencies: {
+        "net8.0": { "Newtonsoft.Json": { type: "Direct", resolved: "13.0.3" } },
+      },
+    }),
+  );
+  fs.writeFileSync(
+    path.join(dir, "Directory.Packages.props"),
+    `<Project><ItemGroup><PackageVersion Include="Serilog" Version="3.1.1" /></ItemGroup></Project>\n`,
+  );
   fs.writeFileSync(path.join(dir, "SECURITY.md"), "# Security\n## Out of Scope\n- `tests/`\n- `examples/`\n");
 
   fs.writeFileSync(
@@ -251,6 +280,30 @@ const CASES: BenchmarkCase[] = [
     ecosystem: "TS/Yarn-Berry",
     markdown: "In `src/upload.ts:2`, `extractArchiveSafe()` runs alongside `@scope/auth@2.2.3` from `yarn.lock`.",
   },
+  {
+    id: "valid-dart-pubspec-lock",
+    label: "valid",
+    ecosystem: "Dart/Pub",
+    markdown: "In `src/upload.ts:2`, `extractArchiveSafe()` runs alongside `http@1.2.1` from `pubspec.lock`.",
+  },
+  {
+    id: "valid-elixir-mix-lock-alias",
+    label: "valid",
+    ecosystem: "Elixir/Mix",
+    markdown: "In `src/upload.ts:2`, `extractArchiveSafe()` ships with `phoenix@1.7.14` and `ex_doc@0.34.2`.",
+  },
+  {
+    id: "valid-deno-v4-jsr-npm",
+    label: "valid",
+    ecosystem: "Deno/JSR+npm",
+    markdown: "In `src/upload.ts:2`, `extractArchiveSafe()` uses `@std/assert@1.0.6` and `react-dom@18.3.1`.",
+  },
+  {
+    id: "valid-nuget-pascalcase-lock",
+    label: "valid",
+    ecosystem: "C#/NuGet",
+    markdown: "In `cs/Headers.cs:4`, `Headers.TryAddSafe()` runs with `Newtonsoft.Json@13.0.3` and `Serilog@3.1.1`.",
+  },
 
   // --- 13 AI-SLOP REPORTS targeting individual factual dimensions (must detect >= 1 contradiction) ---
   {
@@ -366,6 +419,30 @@ const CASES: BenchmarkCase[] = [
     ecosystem: "TS/Yarn-Berry",
     markdown: "In `src/upload.ts:2`, `extractArchiveSafe()` uses vulnerable `@scope/auth@1.0.2`.",
   },
+  {
+    id: "slop-dart-stale-pub-version",
+    label: "slop",
+    ecosystem: "Dart/Pub",
+    markdown: "In `src/upload.ts:2`, `extractArchiveSafe()` pins vulnerable `http@0.13.0`.",
+  },
+  {
+    id: "slop-elixir-stale-alias-version",
+    label: "slop",
+    ecosystem: "Elixir/Mix",
+    markdown: "In `src/upload.ts:2`, `extractArchiveSafe()` depends on outdated `ex_doc@0.28.0`.",
+  },
+  {
+    id: "slop-deno-stale-peer-version",
+    label: "slop",
+    ecosystem: "Deno/JSR+npm",
+    markdown: "In `src/upload.ts:2`, `extractArchiveSafe()` bundles outdated `react-dom@18.2.0`.",
+  },
+  {
+    id: "slop-nuget-stale-pascalcase",
+    label: "slop",
+    ecosystem: "C#/NuGet",
+    markdown: "In `cs/Headers.cs:4`, `Headers.TryAddSafe()` deserializes via vulnerable `Newtonsoft.Json@12.0.1`.",
+  },
 ];
 
 function classifyContradiction(r: ClaimResult): Factor | null {
@@ -410,7 +487,7 @@ try {
   const validCases = perCase.filter((x) => x.c.label === "valid");
   const slopCases = perCase.filter((x) => x.c.label === "slop");
 
-  console.log(`### Per-Case Matrix (${CASES.length} cases across 12 languages & 7 lockfile ecosystems)\n`);
+  console.log(`### Per-Case Matrix (${CASES.length} cases across 12 languages & 11 lockfile ecosystems)\n`);
   console.log("| Case | Ecosystem | Type | Verified | Contradicted | Warnings | Factors Hit | Result |");
   console.log("| --- | --- | :-: | :-: | :-: | :-: | --- | :-: |");
   for (const { c, res, hitFactors } of perCase) {
@@ -517,7 +594,7 @@ try {
   }
 
   console.log(
-    `\nFull Gate Summary (${CASES.length} cases across 12 languages & 7 lockfile ecosystems):\n` +
+    `\nFull Gate Summary (${CASES.length} cases across 12 languages & 11 lockfile ecosystems):\n` +
       `- Valid reports false-reject rate : ${fullValidFp}/${validCases.length} (${((fullValidFp / validCases.length) * 100).toFixed(1)}%)\n` +
       `- Full gate slop recall           : ${fullSlopTp}/${slopCases.length} (${((fullSlopTp / slopCases.length) * 100).toFixed(1)}%)\n` +
       `- Cases with scope/reachability warnings: ${warningCases}/${CASES.length}`,
@@ -527,7 +604,7 @@ try {
     const payload = {
       suite_size: CASES.length,
       languages_covered: 12,
-      lockfile_ecosystems_covered: 7,
+      lockfile_ecosystems_covered: 11,
       valid_total: validCases.length,
       valid_false_rejects: fullValidFp,
       slop_total: slopCases.length,

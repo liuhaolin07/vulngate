@@ -58,4 +58,37 @@ describe("NugetLockfileAdapter", () => {
     expect(adapter.parse("<Project><PackageVersion Include=", "Directory.Packages.props")).toEqual([]);
     expect(adapter.parse('{"dependencies": {}}', "other.json")).toEqual([]);
   });
+
+  it("extracts and verifies PascalCase NuGet package@version claims end-to-end", async () => {
+    const fs = await import("node:fs");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const { verifyReport } = await import("../src/index.js");
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vg-nuget-e2e-"));
+    try {
+      fs.writeFileSync(
+        path.join(dir, "packages.lock.json"),
+        JSON.stringify({
+          version: 1,
+          dependencies: {
+            "net8.0": { "Newtonsoft.Json": { type: "Direct", resolved: "13.0.3" } },
+          },
+        }),
+      );
+      fs.writeFileSync(
+        path.join(dir, "Directory.Packages.props"),
+        '<Project><ItemGroup><PackageVersion Include="Serilog" Version="3.1.1" /></ItemGroup></Project>',
+      );
+      const report = verifyReport({
+        repoPath: dir,
+        reportMarkdown: "Uses `Newtonsoft.Json@13.0.3`, stale `Newtonsoft.Json@12.0.1`, and `Serilog@3.0.0`.",
+      });
+      expect(report.results.some((r) => r.status === "verified" && r.claim === "Newtonsoft.Json@13.0.3")).toBe(true);
+      expect(report.results.some((r) => r.status === "contradicted" && r.claim === "Newtonsoft.Json@12.0.1")).toBe(true);
+      expect(report.results.some((r) => r.status === "contradicted" && r.claim === "Serilog@3.0.0")).toBe(true);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
