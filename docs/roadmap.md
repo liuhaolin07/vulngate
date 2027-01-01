@@ -1,22 +1,25 @@
-# VulnGate Roadmap & `good first issue` Backlog
+# VulnGate Roadmap & Contributor Backlog
 
 VulnGate is structured around clean plugin interfaces (`LanguageAdapter`, `LockfileAdapter`, and benchmark fixtures) so community contributors can expand language and ecosystem coverage independently.
 
-## Upcoming Milestones
+> **Have feedback on `v0.7.0 → v1.0.0` triage policy and priorities?** Share your thoughts in our pinned RFC **[#57 — Roadmap & Triage Policy Feedback](https://github.com/liuhaolin07/vulngate/issues/57)** or [GitHub Discussions](https://github.com/liuhaolin07/vulngate/discussions)!
 
-- **v0.1.0 (Shipped — 2026-12-30)** — 6-dimension deterministic fact-checking engine, JS/TS + Python + Go + Rust + Java AST adapters, npm/pnpm/Python/Cargo/go.mod lockfile verifiers, GitHub blob permalink & stack-trace & diff extraction, `SECURITY.md` out-of-scope parser, Markdown/CLI/JSON/SARIF reporters, composite GitHub Action.
-- **v0.2.0 (Shipped to npm — 2026-12-31)** — C/C++ symbol adapter (`#7`), Maven/Gradle adapter with `<properties>` interpolation (`#8`), fabricated-body call verification, idempotent Action comment upserting, plugin contract tests, 16-case multi-language ablation benchmark (0/8 FP, 1/8 → 8/8 slop recall), npm OIDC publish workflow.
-- **v0.2.1 (Shipped to npm — 2026-12-31)** — Normalized `package.json` `repository.url`, npm badge and `npx vulngate` Quick Start in `README.md`, and verified npm OIDC Trusted Publishing + Sigstore provenance (`logIndex=4672180304`).
-- **v0.3.0 (Shipped to npm — 2027-01-01)** — PHP (`#15`), Composer (`#16`), Ruby (`#18`), and C# (`#19`) adapters (9 languages × 5 lockfile ecosystems), multi-segment dependency & `::` symbol extraction, 18-case ablation benchmark (`0/9` FP, `1/9 → 9/9` slop recall) (`#17`), and fixed npm OIDC workflow (`#13`, `#14`).
-- **v0.4.0 (Prepared — 2027-01-01)** — Zero-dependency stdio MCP server (`vulngate mcp`, `#26`), Ruby `Gemfile.lock` adapter (`#25`, thanks `@alessiocapelli9-max`), and single-pass batch triage mode (`vulngate batch`, `#27`).
-- **v0.5.0 (Target: Q1 2027)** — .NET NuGet lockfiles, Kotlin & Swift adapters, optional sandboxed PoC reproducer runner, Gitee / GitCode webhook adapters, `README_ZH.md`.
+## Shipped Milestones
 
-## Open `good first issue` Tasks
+- **v0.1.0 (2026-12-30)** — 6-dimension deterministic fact-checking engine, JS/TS + Python + Go + Rust + Java AST adapters, npm/pnpm/Python/Cargo/go.mod lockfile verifiers, GitHub blob permalink & stack-trace & diff extraction, `SECURITY.md` out-of-scope parser, Markdown/CLI/JSON/SARIF reporters, composite GitHub Action.
+- **v0.2.0 – v0.2.1 (2026-12-31, npm)** — C/C++ symbol adapter (`#7`), Maven/Gradle adapter with `<properties>` interpolation (`#8`), fabricated-body call verification, idempotent Action comment upserting, plugin contract tests, 16-case multi-language ablation benchmark, and verified npm OIDC Trusted Publishing + Sigstore provenance.
+- **v0.3.0 (2027-01-01, npm)** — PHP (`#15`), Composer (`#16`), Ruby (`#18`), and C# (`#19`) adapters (9 languages × 5 lockfile ecosystems), multi-segment dependency & `::` symbol extraction, and 18-case ablation benchmark (`#17`).
+- **v0.4.0 – v0.4.1 (2027-01-01, npm)** — Zero-dependency stdio MCP server (`vulngate mcp`, `#26`), Ruby `Gemfile.lock` adapter (`#25`, thanks `@alessiocapelli9-max`), single-pass batch triage (`vulngate batch`, `#27`), and real-world 11-repo / 33-GHSA accuracy fixes (`#29`).
+- **v0.5.0 (2027-01-01, npm)** — Zero-dependency Yarn lockfile adapter (Classic v1 & Berry v2–v4), declarative `.vulngate.json` policy engine, batch triage digest analytics (`#43`), 28-case progressive/LOO ablation benchmark (`#31`, `#32`), repo-aware ambiguous builtin filtering, Ruby `Class#method` & PHP `Namespace\Class` extraction, and Rust `impl ... for crate::sub::Type` fix.
+- **v0.6.0 (2027-01-01, npm)** — **12 languages & 7 lockfile ecosystems**: Kotlin (`#33`, thanks `@uniplanck`), Shell/Bash (`#44`, thanks `@SaltGardenia`), Swift (`#42` + regex/line/nested-scope follow-ups `#48`, thanks `@Beehtrix`), CI cookbook (`#45`, thanks `@hamim7xa-eng`), **36-case full-coverage ablation benchmark (`0/18` FP, `18/18` recall) + 6/6 policy/batch checks**, and ShellAdapter false-heredoc / Allman-brace fix (`#47`).
 
-Browse the live backlog on [GitHub Issues](https://github.com/liuhaolin07/vulngate/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22):
+## Planned Focus (`v0.7.0 → v1.0.0`)
 
-1. `[Lockfile] Add .NET NuGet dependency adapter (.csproj / packages.lock.json)` (`#21`)
-2. `[Language] Add Kotlin symbol adapter (.kt / .kts)` (`#22`)
-3. `[Language] Add Swift symbol adapter (.swift)` (`#23`)
-4. `[Benchmark] Expand multi-language benchmark with anonymized public CVE and AI-slop report pairs` (`#6`)
-5. `[Docs] Add Chinese guide (README_ZH.md) and link from README.md` (`#11`)
+- **Open Feedback Thread**: [#57](https://github.com/liuhaolin07/vulngate/issues/57) (`question`, `help wanted`)
+- **Language & Schema Adapters**: Scala (`#37`), Solidity (`#38`), Terraform / HCL `.tf` (`#50`), SQL / Protobuf / GraphQL schemas (`#51`)
+- **Lockfile & Manifest Adapters**: `.NET NuGet` (`#21`), Elixir Mix (`#34`), Dart / Flutter (`#35`), Deno (`#36`), C/C++ `CMakeLists.txt` / `conanfile.txt` / `vcpkg.json` (`#49`)
+- **Verifiers & Extractors**: git-history renamed/moved file detection (`#52`), GitHub Actions workflow YAML & Dockerfile claim verification (`#56`)
+- **Action, CLI, MCP & Reporters**: JUnit XML & GitLab Code Quality formatters (`#40`), `.vulngate.json` & batch support in `action.yml` (`#53`), `vulngate init` (`#54`), MCP `vulngate_batch_triage` (`#55`)
+- **Docs & Benchmark**: `README_ZH.md` (`#11`), anonymized real CVE & AI-slop benchmark pairs (`#6`)
+
+Browse all open [`good first issue`](https://github.com/liuhaolin07/vulngate/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and [`help wanted`](https://github.com/liuhaolin07/vulngate/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) tasks on GitHub!
