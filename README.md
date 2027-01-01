@@ -116,6 +116,10 @@ jobs:
 
 Re-running on issue edits or re-labels updates the existing `<!-- vulngate-fact-check -->` comment in place instead of posting duplicates.
 
+For copy-paste recipes — a GitHub Issue Form paired with this Action,
+`.vulngate.json` policy examples, and a scheduled batch-triage workflow —
+see the [CI cookbook](docs/ci-cookbook.md).
+
 ---
 
 ## Empirical Evaluation (Reproducible Ablation Benchmark)
