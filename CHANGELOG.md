@@ -3,6 +3,19 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.5.0] - 2027-01-01
+
+### Added
+- **Yarn lockfile adapter** (`src/lockfiles/yarn.ts`): zero-dependency support for both Yarn Classic (v1) and Yarn Berry (v2/v3/v4) `yarn.lock`, scoped/multi-range descriptors, skipping `workspace:`/`link:`/`patch:`/`__metadata` entries (`#43`).
+- **Declarative `.vulngate.json` policy engine** (`src/policy.ts`): auto-discovered or passed via `--policy <file>` on `verify` and `batch`; supports `failOnRatio`, `ignorePaths` (suppressing `file_path` and `security_scope`), `ignoreSymbols`, `ignoreDependencies`, and `extraOutOfScope` warnings (`#43`).
+- **Batch triage digest analytics** (`src/batch.ts`): adds `dimensionBreakdown` and `topContradictedClaims` across AI-slop waves to JSON, Markdown, and Terminal outputs; exported `renderBatchMarkdown`, `renderBatchTerminal`, `renderBatchSarif`, `BatchTriageReport`, `YarnLockfileAdapter`, and policy helpers from `src/index.ts` (`#43`).
+- **28-case progressive & Leave-One-Out (LOO) ablation benchmark** (`benchmark/run-benchmark.ts`, `benchmark/results.json`): covers all 9 supported languages & 6 lockfile ecosystems (`0/14` valid FP, `1/14 → 14/14` slop recall, strictly positive LOO marginal value on every factor) (`#31`, `#32`).
+- **Ruby/RDoc `Class#method` & PHP `Namespace\Class` extraction** (`src/extractor/markdown-extractor.ts`): extracts real GHSA notations like `Rack::Directory#get` and `GuzzleHttp\Client` with tail-2-segment matching and guarded generic leaf fallback (`#32`).
+
+### Fixed
+- **Repo-aware ambiguous builtin filtering** (`src/extractor/markdown-extractor.ts`, `src/verifiers/verifiers.ts`): only skips `Headers`/`Request`/`Response`/`Buffer`/`Error`/`File` prefixes when the target repository does not define that owner class (`#31`).
+- **Rust `impl ... for crate::sub::Type`** (`src/languages/rust.ts`): attributes methods to `Type` instead of `crate` (`#32`).
+
 ## [0.4.1] - 2027-01-01
 
 ### Fixed
