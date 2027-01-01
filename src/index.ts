@@ -1,6 +1,12 @@
 export { verifyReport, verifyWithIndex, buildRepoIndex, TOOL_VERSION } from "./engine.js";
 export type { RepoIndex } from "./verifiers/verifiers.js";
-export { verifyReportsBatch } from "./batch.js";
+export {
+  verifyReportsBatch,
+  renderBatchMarkdown,
+  renderBatchTerminal,
+  renderBatchSarif,
+  type BatchTriageReport,
+} from "./batch.js";
 export { extractClaimsFromMarkdown } from "./extractor/markdown-extractor.js";
 export { createDefaultLanguageRegistry, LanguageRegistry } from "./languages/registry.js";
 export { TypeScriptJavaScriptAdapter } from "./languages/ts-js.js";
