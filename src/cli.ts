@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Command } from "commander";
 import { TOOL_VERSION, verifyReport } from "./engine.js";
+import { serveMcpStdio } from "./mcp.js";
 import { renderMarkdownCard } from "./reporters/markdown.js";
 import { renderSarifReport } from "./reporters/sarif.js";
 import { renderTerminalReport } from "./reporters/terminal.js";
@@ -72,6 +73,14 @@ program
     if (opts.failOnContradictions && result.summary.contradicted > 0) {
       process.exit(1);
     }
+  });
+
+program
+  .command("mcp")
+  .description("Run VulnGate as a stdio MCP server (JSON-RPC 2.0)")
+  .option("--allow-root <dir>", "Optional directory root restricting file/repo reads via MCP tools")
+  .action(async (opts: { allowRoot?: string }) => {
+    await serveMcpStdio({ allowRoot: opts.allowRoot });
   });
 
 program.parse();
