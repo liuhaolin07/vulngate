@@ -3,6 +3,19 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.3.0] - 2027-01-01
+
+### Added
+- **PHP symbol adapter** (`src/languages/php.ts`): extracts `abstract`/`final`/`readonly` classes, interfaces, traits, enums, methods, and top-level functions with PSR-12 next-line `{` scope tracking (`#15`, closes `#2`).
+- **PHP Composer dependency adapter** (`src/lockfiles/composer.ts`): parses `composer.lock` (`packages`/`packages-dev`, normalizing leading `v`) and `composer.json` (`require`/`require-dev`, skipping platform constraints safely without filtering `phpunit/phpunit`) (`#16`, closes `#5`).
+- **Ruby symbol adapter** (`src/languages/ruby.ts`): extracts nested modules, classes, class/instance methods (including `?`/`!`/`=` suffixes), and top-level `def` functions with balanced `end` tracking (`#18`, closes `#3`).
+- **C# symbol adapter** (`src/languages/csharp.ts`): extracts classes, records (including primary-constructor single-line records), structs, interfaces, enums, and generic/`async`/expression-bodied (`=>`) methods (`#19`, closes `#10`).
+- **Multi-segment dependency & `::` call extraction** (`src/extractor/markdown-extractor.ts`): supports Composer `vendor/pkg@version`, Go `host/org/repo@version`, and normalized `Class::method` calls across PHP/C++/Rust (`#17`).
+- **18-case multi-language ablation benchmark** (`benchmark/run-benchmark.ts`): expands coverage to 7 languages & 5 lockfile ecosystems (0/9 valid false rejects, 1/9 → 9/9 slop recall) (`#17`, `Refs #6`).
+
+### Fixed
+- **npm OIDC Trusted Publishing workflow** (`.github/workflows/publish.yml`): upgraded Node 22 (`npm 10.9.9`) → Node 24 (`npm 11.21.3`) + `npm@latest` (`#13`) and normalized all 106 `package-lock.json` resolved tarball URLs to `https://registry.npmjs.org/` (`#14`).
+
 ## [0.2.1] - 2026-12-31
 
 ### Changed
