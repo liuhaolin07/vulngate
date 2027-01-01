@@ -19,6 +19,8 @@ export { CargoGoModLockfileAdapter } from "./lockfiles/cargo-gomod.js";
 export { JvmLockfileAdapter } from "./lockfiles/maven-gradle.js";
 export { ComposerLockfileAdapter } from "./lockfiles/composer.js";
 export { RubyLockfileAdapter } from "./lockfiles/ruby.js";
+export { YarnLockfileAdapter } from "./lockfiles/yarn.js";
+export { loadPolicy, discoverPolicy, applyPolicyToReport, type VulnGatePolicy } from "./policy.js";
 export { renderMarkdownCard } from "./reporters/markdown.js";
 export { renderTerminalReport } from "./reporters/terminal.js";
 export { renderSarifReport } from "./reporters/sarif.js";

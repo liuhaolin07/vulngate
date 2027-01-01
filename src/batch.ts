@@ -4,6 +4,7 @@ import { buildRepoIndex, TOOL_VERSION, verifyWithIndex } from "./engine.js";
 import { createDefaultLanguageRegistry } from "./languages/registry.js";
 import { createDefaultLockfileRegistry } from "./lockfiles/registry.js";
 import { renderSarifReport } from "./reporters/sarif.js";
+import { applyPolicyToReport, discoverPolicy, type VulnGatePolicy } from "./policy.js";
 import type { VerificationReport } from "./types.js";
 
 export interface BatchTriageReport {
@@ -17,6 +18,8 @@ export interface BatchTriageReport {
   reportsWithContradictions: number;
   totalContradictions: number;
   totalVerified: number;
+  dimensionBreakdown: Record<string, number>;
+  topContradictedClaims: Array<{ claim: string; dimension: string; count: number }>;
   reports: VerificationReport[];
 }
 
@@ -44,12 +47,14 @@ export function verifyReportsBatch(opts: {
   repoPath: string;
   reportsDir: string;
   securityMdPath?: string;
+  policy?: VulnGatePolicy;
 }): BatchTriageReport {
   const absDir = path.resolve(opts.reportsDir);
   if (!fs.existsSync(absDir) || !fs.statSync(absDir).isDirectory()) {
     throw new Error(`Reports directory not found: ${absDir}`);
   }
 
+  const activePolicy = opts.policy ?? discoverPolicy(opts.repoPath);
   const index = buildRepoIndex(
     opts.repoPath,
     createDefaultLanguageRegistry(),
@@ -63,7 +68,11 @@ export function verifyReportsBatch(opts: {
   for (const filePath of reportFiles) {
     const md = fs.readFileSync(filePath, "utf-8");
     const relLabel = path.relative(absDir, filePath).split(path.sep).join("/");
-    reports.push(verifyWithIndex(index, md, relLabel));
+    let rep = verifyWithIndex(index, md, relLabel);
+    if (activePolicy) {
+      rep = applyPolicyToReport(rep, activePolicy);
+    }
+    reports.push(rep);
   }
 
   reports.sort((a, b) => {
@@ -80,6 +89,22 @@ export function verifyReportsBatch(opts: {
   const totalContradictions = reports.reduce((s, r) => s + r.summary.contradicted, 0);
   const totalVerified = reports.reduce((s, r) => s + r.summary.verified, 0);
 
+  const dimensionBreakdown: Record<string, number> = {};
+  const claimFreq = new Map<string, { claim: string; dimension: string; count: number }>();
+  for (const r of reports) {
+    for (const item of r.results) {
+      if (item.status !== "contradicted") continue;
+      dimensionBreakdown[item.dimension] = (dimensionBreakdown[item.dimension] ?? 0) + 1;
+      const key = `${item.dimension}::${item.claim}`;
+      const existing = claimFreq.get(key);
+      if (existing) existing.count++;
+      else claimFreq.set(key, { claim: item.claim, dimension: item.dimension, count: 1 });
+    }
+  }
+  const topContradictedClaims = [...claimFreq.values()]
+    .sort((a, b) => b.count - a.count || a.claim.localeCompare(b.claim))
+    .slice(0, 10);
+
   return {
     toolVersion: TOOL_VERSION,
     repoPath: index.repoPath,
@@ -91,6 +116,8 @@ export function verifyReportsBatch(opts: {
     reportsWithContradictions,
     totalContradictions,
     totalVerified,
+    dimensionBreakdown,
+    topContradictedClaims,
     reports,
   };
 }
@@ -109,6 +136,16 @@ export function renderBatchMarkdown(batch: BatchTriageReport): string {
       `| \`${r.reportSource}\` | ${r.summary.verified} | ${r.summary.contradicted} | ${r.summary.warnings} | ${(r.summary.contradictionRatio * 100).toFixed(0)}% | \`${r.summary.triageHint}\` |`,
     );
   }
+  const dimEntries = Object.entries(batch.dimensionBreakdown).sort((a, b) => b[1] - a[1]);
+  if (dimEntries.length > 0) {
+    lines.push("", "**Contradictions by dimension:** " + dimEntries.map(([d, n]) => `\`${d}\`: ${n}`).join(" · "));
+  }
+  if (batch.topContradictedClaims.length > 0) {
+    lines.push("", "**Top repeated contradicted claims:**");
+    for (const c of batch.topContradictedClaims.slice(0, 5)) {
+      lines.push(`- \`${c.claim}\` (\`${c.dimension}\`, ${c.count} report(s))`);
+    }
+  }
   return lines.join("\n");
 }
 
@@ -123,6 +160,10 @@ export function renderBatchTerminal(batch: BatchTriageReport): string {
     lines.push(
       `  - ${r.reportSource}: verified=${r.summary.verified} contradicted=${r.summary.contradicted} warnings=${r.summary.warnings} ratio=${(r.summary.contradictionRatio * 100).toFixed(0)}% [${r.summary.triageHint}]`,
     );
+  }
+  const dimEntries = Object.entries(batch.dimensionBreakdown).sort((a, b) => b[1] - a[1]);
+  if (dimEntries.length > 0) {
+    lines.push("", `  Dimensions: ${dimEntries.map(([d, n]) => `${d}=${n}`).join(", ")}`);
   }
   return lines.join("\n");
 }

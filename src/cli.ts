@@ -5,6 +5,7 @@ import { Command } from "commander";
 import { renderBatchMarkdown, renderBatchSarif, renderBatchTerminal, verifyReportsBatch } from "./batch.js";
 import { TOOL_VERSION, verifyReport } from "./engine.js";
 import { serveMcpStdio } from "./mcp.js";
+import { applyPolicyToReport, discoverPolicy, loadPolicy } from "./policy.js";
 import { renderMarkdownCard } from "./reporters/markdown.js";
 import { renderSarifReport } from "./reporters/sarif.js";
 import { renderTerminalReport } from "./reporters/terminal.js";
@@ -22,6 +23,7 @@ program
   .requiredOption("-r, --report <file>", "Path to the Markdown vulnerability report")
   .option("--repo <dir>", "Path to the target repository", ".")
   .option("--security-md <file>", "Optional custom path to SECURITY.md")
+  .option("--policy <file>", "Optional path to .vulngate.json policy file")
   .option("-f, --format <fmt>", "Output format: terminal | markdown | json | sarif", "terminal")
   .option("-o, --output <file>", "Write formatted report to a file")
   .option("--fail-on-contradictions", "Exit with code 1 when factual contradictions are detected", false)
@@ -29,6 +31,7 @@ program
     report: string;
     repo: string;
     securityMd?: string;
+    policy?: string;
     format: string;
     output?: string;
     failOnContradictions: boolean;
@@ -39,12 +42,16 @@ program
       process.exit(2);
     }
     const reportMarkdown = fs.readFileSync(reportPath, "utf-8");
-    const result = verifyReport({
+    const policy = opts.policy ? loadPolicy(opts.policy) : discoverPolicy(opts.repo);
+    let result = verifyReport({
       repoPath: opts.repo,
       reportMarkdown,
       reportSource: path.basename(reportPath),
       securityMdPath: opts.securityMd,
     });
+    if (policy) {
+      result = applyPolicyToReport(result, policy);
+    }
 
     let rendered: string;
     switch (opts.format.toLowerCase()) {
@@ -82,6 +89,7 @@ program
   .requiredOption("-d, --reports-dir <dir>", "Directory containing incoming Markdown reports")
   .option("--repo <dir>", "Path to the target repository", ".")
   .option("--security-md <file>", "Optional custom path to SECURITY.md")
+  .option("--policy <file>", "Optional path to .vulngate.json policy file")
   .option("-f, --format <fmt>", "Output format: terminal | markdown | json | sarif", "terminal")
   .option("-o, --output <file>", "Write formatted batch report to a file")
   .option("--fail-on-contradictions", "Exit with code 1 when any report contains contradictions", false)
@@ -90,15 +98,18 @@ program
     reportsDir: string;
     repo: string;
     securityMd?: string;
+    policy?: string;
     format: string;
     output?: string;
     failOnContradictions: boolean;
     failOnRatio?: string;
   }) => {
+    const policy = opts.policy ? loadPolicy(opts.policy) : discoverPolicy(opts.repo);
     const batch = verifyReportsBatch({
       repoPath: opts.repo,
       reportsDir: opts.reportsDir,
       securityMdPath: opts.securityMd,
+      policy,
     });
 
     let rendered: string;
@@ -129,11 +140,9 @@ program
     if (opts.failOnContradictions && batch.totalContradictions > 0) {
       process.exit(1);
     }
-    if (opts.failOnRatio !== undefined) {
-      const threshold = Number.parseFloat(opts.failOnRatio);
-      if (Number.isFinite(threshold) && batch.reports.some((r) => r.summary.contradictionRatio >= threshold)) {
-        process.exit(1);
-      }
+    const ratioRaw = opts.failOnRatio !== undefined ? Number.parseFloat(opts.failOnRatio) : policy?.failOnRatio;
+    if (ratioRaw !== undefined && Number.isFinite(ratioRaw) && batch.reports.some((r) => r.summary.contradictionRatio >= ratioRaw)) {
+      process.exit(1);
     }
   });
 
