@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import type { Readable, Writable } from "node:stream";
+import { verifyReportsBatch } from "./batch.js";
 import { TOOL_VERSION, verifyReport } from "./engine.js";
+import { loadPolicy } from "./policy.js";
 import { renderMarkdownCard } from "./reporters/markdown.js";
 
 const PROTOCOL_VERSION = "2024-11-05";
@@ -46,6 +48,26 @@ export const MCP_TOOLS = [
         },
       },
       required: ["repo_path", "report_path"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "vulngate_batch_triage",
+    description:
+      "Deterministically fact-check and rank a folder of Markdown vulnerability reports against a local repository at HEAD. Returns compact ranked JSON for rapid triage.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        repo_path: { type: "string", description: "Path to the target repository directory." },
+        reports_dir: { type: "string", description: "Directory containing Markdown report files." },
+        policy_path: { type: "string", description: "Optional path to a .vulngate.json policy file." },
+        max_reports: {
+          type: "integer",
+          minimum: 1,
+          description: "Maximum number of ranked report summaries to return (default: 50).",
+        },
+      },
+      required: ["repo_path", "reports_dir"],
       additionalProperties: false,
     },
   },
@@ -127,6 +149,55 @@ function callTool(
       });
       const fmt = String(args.format ?? "json").toLowerCase();
       return toolResult(fmt === "markdown" ? renderMarkdownCard(report) : JSON.stringify(report, null, 2));
+    }
+
+    if (name === "vulngate_batch_triage") {
+      const repoRaw = args.repo_path;
+      const reportsDirRaw = args.reports_dir;
+      if (typeof repoRaw !== "string" || !repoRaw.trim()) {
+        return toolResult(JSON.stringify({ error: "'repo_path' must be a non-empty string" }), true);
+      }
+      if (typeof reportsDirRaw !== "string" || !reportsDirRaw.trim()) {
+        return toolResult(JSON.stringify({ error: "'reports_dir' must be a non-empty string" }), true);
+      }
+      let maxReports = 50;
+      if (args.max_reports !== undefined) {
+        if (typeof args.max_reports !== "number" || !Number.isInteger(args.max_reports) || args.max_reports < 1) {
+          return toolResult(JSON.stringify({ error: "'max_reports' must be a positive integer" }), true);
+        }
+        maxReports = args.max_reports;
+      }
+
+      const repoPath = resolveAllowedPath(repoRaw, allowRoot);
+      const reportsDir = resolveAllowedPath(reportsDirRaw, allowRoot);
+      const policyPath =
+        typeof args.policy_path === "string" && args.policy_path.trim()
+          ? resolveAllowedPath(args.policy_path, allowRoot)
+          : undefined;
+      const policy = policyPath ? loadPolicy(policyPath) : undefined;
+
+      const batch = verifyReportsBatch({ repoPath, reportsDir, policy });
+      const limited = batch.reports.slice(0, maxReports);
+      return toolResult(
+        JSON.stringify(
+          {
+            totalReports: batch.totalReports,
+            returnedReports: limited.length,
+            truncated: batch.reports.length > limited.length,
+            reportsWithContradictions: batch.reportsWithContradictions,
+            totalContradictions: batch.totalContradictions,
+            totalVerified: batch.totalVerified,
+            dimensionBreakdown: batch.dimensionBreakdown,
+            topContradictedClaims: batch.topContradictedClaims,
+            reports: limited.map((r) => ({
+              reportSource: r.reportSource,
+              summary: r.summary,
+            })),
+          },
+          null,
+          2,
+        ),
+      );
     }
 
     return toolResult(JSON.stringify({ error: `Unknown tool: ${name}` }), true);

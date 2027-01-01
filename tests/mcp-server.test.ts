@@ -73,7 +73,11 @@ describe("VulnGate stdio MCP server", () => {
       version: TOOL_VERSION,
     });
     const toolNames = (responses[1]!.result as { tools: Array<{ name: string }> }).tools.map((t) => t.name);
-    expect(toolNames).toEqual(["vulngate_verify_report", "vulngate_verify_file"]);
+    expect(toolNames).toEqual([
+      "vulngate_verify_report",
+      "vulngate_verify_file",
+      "vulngate_batch_triage",
+    ]);
 
     const okText = ((responses[2]!.result as { content: Array<{ text: string }> }).content[0]!).text;
     const okJson = JSON.parse(okText) as { summary: { contradicted: number; verified: number } };
@@ -113,5 +117,82 @@ describe("VulnGate stdio MCP server", () => {
     expect(((responses[2]!.result as { content: Array<{ text: string }> }).content[0]!).text).toContain(
       "outside allowed root",
     );
+  });
+
+  it("triages a folder of reports via vulngate_batch_triage and enforces --allow-root on all paths", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "vulngate-mcp-batch-"));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "vulngate-mcp-batch-out-"));
+    tmpDirs.push(root, outside);
+
+    fs.mkdirSync(path.join(root, "src"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, "src", "auth.ts"),
+      "export function verifyToken(t: string): boolean { return t.length > 10; }\n",
+    );
+    const reportsDir = path.join(root, "reports");
+    fs.mkdirSync(reportsDir, { recursive: true });
+    fs.writeFileSync(path.join(reportsDir, "good.md"), "In `src/auth.ts:1`, `verifyToken()` runs.");
+    fs.writeFileSync(path.join(reportsDir, "slop.md"), "Issue in `src/ghost.ts:9`, `fakeFn()`.");
+
+    const responses = await runRpc(
+      [
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 20,
+          method: "tools/call",
+          params: {
+            name: "vulngate_batch_triage",
+            arguments: { repo_path: root, reports_dir: reportsDir, max_reports: 1 },
+          },
+        }),
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 21,
+          method: "tools/call",
+          params: {
+            name: "vulngate_batch_triage",
+            arguments: { repo_path: root, reports_dir: outside },
+          },
+        }),
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 22,
+          method: "tools/call",
+          params: {
+            name: "vulngate_batch_triage",
+            arguments: {
+              repo_path: root,
+              reports_dir: reportsDir,
+              policy_path: path.join(outside, ".vulngate.json"),
+            },
+          },
+        }),
+      ],
+      root,
+    );
+
+    const okText = ((responses[0]!.result as { content: Array<{ text: string }> }).content[0]!).text;
+    const batch = JSON.parse(okText) as {
+      totalReports: number;
+      returnedReports: number;
+      truncated: boolean;
+      dimensionBreakdown: Record<string, number>;
+      topContradictedClaims: Array<{ claim: string }>;
+      reports: Array<{ reportSource: string; summary: { contradicted: number } }>;
+    };
+    expect(batch.totalReports).toBe(2);
+    expect(batch.returnedReports).toBe(1);
+    expect(batch.truncated).toBe(true);
+    expect(batch.reports[0]!.reportSource).toBe("slop.md");
+    expect(batch.reports[0]!.summary.contradicted).toBeGreaterThan(0);
+    expect(Object.keys(batch.dimensionBreakdown).length).toBeGreaterThan(0);
+    expect(batch.topContradictedClaims.length).toBeGreaterThan(0);
+
+    for (const r of [responses[1]!, responses[2]!]) {
+      expect((r.result as { isError: boolean }).isError).toBe(true);
+      expect(((r.result as { content: Array<{ text: string }> }).content[0]!).text).toContain(
+        "outside allowed root",
+      );
+    }
   });
 });
