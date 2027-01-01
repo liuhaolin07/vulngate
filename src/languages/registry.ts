@@ -4,6 +4,7 @@ import { CLanguageAdapter } from "./c-cpp.js";
 import { CSharpAdapter } from "./csharp.js";
 import { GoAdapter } from "./go.js";
 import { JavaAdapter } from "./java.js";
+import { KotlinAdapter } from "./kotlin.js";
 import { PhpAdapter } from "./php.js";
 import { PythonAdapter } from "./python.js";
 import { RubyAdapter } from "./ruby.js";
@@ -38,5 +39,6 @@ export function createDefaultLanguageRegistry(): LanguageRegistry {
   reg.register(new PhpAdapter());
   reg.register(new RubyAdapter());
   reg.register(new CSharpAdapter());
+  reg.register(new KotlinAdapter());
   return reg;
 }
