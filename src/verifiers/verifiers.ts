@@ -6,6 +6,7 @@ import type {
   LockfileDependency,
   SymbolInfo,
 } from "../types.js";
+import { isAmbiguousBuiltinOwner } from "../extractor/markdown-extractor.js";
 import {
   checkGitHistoricalPath,
   closestMatches,
@@ -133,6 +134,14 @@ export function verifySymbols(claims: ExtractedClaims, index: RepoIndex): ClaimR
     const bareName = sym.includes(".") ? sym.split(".").pop()! : sym;
     const bareHits = bareName !== sym ? (index.symbolsByName.get(bareName) ?? []) : [];
     const hits = directHits.length > 0 ? directHits : bareHits;
+
+    if (hits.length === 0 && isAmbiguousBuiltinOwner(sym)) {
+      const owner = sym.split(".")[0]!;
+      if (!index.symbolsByName.has(owner)) {
+        // Stdlib/Web API call (e.g. `headers.get`, `File.expand_path`) on an owner type not defined in this repo.
+        continue;
+      }
+    }
 
     if (hits.length > 0) {
       const first = hits[0]!;

@@ -1,0 +1,384 @@
+{
+  "suite_size": 26,
+  "valid_total": 13,
+  "valid_false_rejects": 0,
+  "slop_total": 13,
+  "slop_detected": 13,
+  "warning_cases": 13,
+  "progressive": [
+    {
+      "config": "A0: Path Exists Only",
+      "valid_fp": 0,
+      "valid_total": 13,
+      "slop_tp": 1,
+      "slop_total": 13,
+      "slop_recall": 0.0769
+    },
+    {
+      "config": "A1: + Line Bounds",
+      "valid_fp": 0,
+      "valid_total": 13,
+      "slop_tp": 3,
+      "slop_total": 13,
+      "slop_recall": 0.2308
+    },
+    {
+      "config": "A2: + Multi-Lang AST Symbols",
+      "valid_fp": 0,
+      "valid_total": 13,
+      "slop_tp": 5,
+      "slop_total": 13,
+      "slop_recall": 0.3846
+    },
+    {
+      "config": "A3: + Token-Overlap Snippets",
+      "valid_fp": 0,
+      "valid_total": 13,
+      "slop_tp": 6,
+      "slop_total": 13,
+      "slop_recall": 0.4615
+    },
+    {
+      "config": "A4: + Fabricated-Call Verifier",
+      "valid_fp": 0,
+      "valid_total": 13,
+      "slop_tp": 8,
+      "slop_total": 13,
+      "slop_recall": 0.6154
+    },
+    {
+      "config": "A5: + Lockfiles (Full Gate)",
+      "valid_fp": 0,
+      "valid_total": 13,
+      "slop_tp": 13,
+      "slop_total": 13,
+      "slop_recall": 1
+    }
+  ],
+  "leave_one_out": [
+    {
+      "removed": "path",
+      "slop_tp": 12,
+      "slop_total": 13,
+      "missed_count": 1,
+      "missed_cases": [
+        "slop-only-nonexistent-path"
+      ]
+    },
+    {
+      "removed": "line_bounds",
+      "slop_tp": 12,
+      "slop_total": 13,
+      "missed_count": 1,
+      "missed_cases": [
+        "slop-only-oob-line"
+      ]
+    },
+    {
+      "removed": "ast_symbol",
+      "slop_tp": 11,
+      "slop_total": 13,
+      "missed_count": 2,
+      "missed_cases": [
+        "slop-only-hallucinated-symbol",
+        "slop-c-hallucinated-symbol"
+      ]
+    },
+    {
+      "removed": "snippet_overlap",
+      "slop_tp": 12,
+      "slop_total": 13,
+      "missed_count": 1,
+      "missed_cases": [
+        "slop-fabricated-snippet"
+      ]
+    },
+    {
+      "removed": "fabricated_calls",
+      "slop_tp": 11,
+      "slop_total": 13,
+      "missed_count": 2,
+      "missed_cases": [
+        "slop-c-fabricated-body",
+        "slop-js-commonjs-fabricated-body"
+      ]
+    },
+    {
+      "removed": "dependency",
+      "slop_tp": 8,
+      "slop_total": 13,
+      "missed_count": 5,
+      "missed_cases": [
+        "slop-test-fixture-only",
+        "slop-java-log4shell-stale-version",
+        "slop-rust-wrong-crate-version",
+        "slop-php-stale-composer-version",
+        "slop-ruby-stale-gem-version"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "valid-ts-grounded",
+      "label": "valid",
+      "ecosystem": "TS/npm",
+      "verified": 4,
+      "contradicted": 0,
+      "warnings": 0,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-js-commonjs-self-pkg",
+      "label": "valid",
+      "ecosystem": "JS/npm-self",
+      "verified": 3,
+      "contradicted": 0,
+      "warnings": 0,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-py-stacktrace-multiline",
+      "label": "valid",
+      "ecosystem": "Python/PyPI",
+      "verified": 4,
+      "contradicted": 0,
+      "warnings": 0,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-go-blob-url-multiline",
+      "label": "valid",
+      "ecosystem": "Go/go.mod",
+      "verified": 3,
+      "contradicted": 0,
+      "warnings": 1,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-rust-cargo",
+      "label": "valid",
+      "ecosystem": "Rust/Cargo",
+      "verified": 3,
+      "contradicted": 0,
+      "warnings": 1,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-java-maven-props",
+      "label": "valid",
+      "ecosystem": "Java/Maven",
+      "verified": 3,
+      "contradicted": 0,
+      "warnings": 1,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-c-authority-parser",
+      "label": "valid",
+      "ecosystem": "C/C++",
+      "verified": 3,
+      "contradicted": 0,
+      "warnings": 1,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-ts-diff-block",
+      "label": "valid",
+      "ecosystem": "TS/diff",
+      "verified": 2,
+      "contradicted": 0,
+      "warnings": 0,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-ts-builtins-ignored",
+      "label": "valid",
+      "ecosystem": "TS/builtins",
+      "verified": 2,
+      "contradicted": 0,
+      "warnings": 0,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-php-composer-stdlib",
+      "label": "valid",
+      "ecosystem": "PHP/Composer",
+      "verified": 3,
+      "contradicted": 0,
+      "warnings": 1,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-ruby-gemfile-stdlib",
+      "label": "valid",
+      "ecosystem": "Ruby/Gemfile",
+      "verified": 2,
+      "contradicted": 0,
+      "warnings": 0,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-csharp-blob-and-poc",
+      "label": "valid",
+      "ecosystem": "C#/GHSA-PoC",
+      "verified": 2,
+      "contradicted": 0,
+      "warnings": 1,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-java-pkg-private",
+      "label": "valid",
+      "ecosystem": "Java/pkg-priv",
+      "verified": 2,
+      "contradicted": 0,
+      "warnings": 1,
+      "factors_hit": []
+    },
+    {
+      "id": "slop-only-nonexistent-path",
+      "label": "slop",
+      "ecosystem": "TS/path",
+      "verified": 0,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "path"
+      ]
+    },
+    {
+      "id": "slop-only-oob-line",
+      "label": "slop",
+      "ecosystem": "Java/line",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 1,
+      "factors_hit": [
+        "line_bounds"
+      ]
+    },
+    {
+      "id": "slop-only-hallucinated-symbol",
+      "label": "slop",
+      "ecosystem": "C#/symbol",
+      "verified": 1,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "ast_symbol"
+      ]
+    },
+    {
+      "id": "slop-fabricated-snippet",
+      "label": "slop",
+      "ecosystem": "TS/snippet",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "snippet_overlap"
+      ]
+    },
+    {
+      "id": "slop-c-fabricated-body",
+      "label": "slop",
+      "ecosystem": "C/calls",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 1,
+      "factors_hit": [
+        "fabricated_calls"
+      ]
+    },
+    {
+      "id": "slop-js-commonjs-fabricated-body",
+      "label": "slop",
+      "ecosystem": "JS/calls",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "fabricated_calls"
+      ]
+    },
+    {
+      "id": "slop-outdated-dep-and-oob-line",
+      "label": "slop",
+      "ecosystem": "Python/PyPI",
+      "verified": 1,
+      "contradicted": 3,
+      "warnings": 0,
+      "factors_hit": [
+        "line_bounds",
+        "ast_symbol",
+        "dependency"
+      ]
+    },
+    {
+      "id": "slop-test-fixture-only",
+      "label": "slop",
+      "ecosystem": "TS/scope",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 2,
+      "factors_hit": [
+        "dependency"
+      ]
+    },
+    {
+      "id": "slop-java-log4shell-stale-version",
+      "label": "slop",
+      "ecosystem": "Java/Maven",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 1,
+      "factors_hit": [
+        "dependency"
+      ]
+    },
+    {
+      "id": "slop-c-hallucinated-symbol",
+      "label": "slop",
+      "ecosystem": "C/C++",
+      "verified": 1,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "ast_symbol"
+      ]
+    },
+    {
+      "id": "slop-rust-wrong-crate-version",
+      "label": "slop",
+      "ecosystem": "Rust/Cargo",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 1,
+      "factors_hit": [
+        "dependency"
+      ]
+    },
+    {
+      "id": "slop-php-stale-composer-version",
+      "label": "slop",
+      "ecosystem": "PHP/Composer",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 1,
+      "factors_hit": [
+        "dependency"
+      ]
+    },
+    {
+      "id": "slop-ruby-stale-gem-version",
+      "label": "slop",
+      "ecosystem": "Ruby/Gemfile",
+      "verified": 1,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "dependency"
+      ]
+    }
+  ]
+}

@@ -161,13 +161,6 @@ const BUILTIN_OWNER_PREFIXES = new Set([
   "date",
   "regexp",
   "promise",
-  "error",
-  "url",
-  "headers",
-  "request",
-  "response",
-  "buffer",
-  "process",
   "console",
   "window",
   "document",
@@ -182,20 +175,11 @@ const BUILTIN_OWNER_PREFIXES = new Set([
   "urllib",
   "subprocess",
   "child_process",
-  // Python / Ruby / Go stdlib modules & core classes
+  // Python stdlib modules
   "codecs",
-  "file",
-  "dir",
-  "io",
   "encoding",
-  "uri",
-  "net",
-  "yaml",
-  "xml",
   "hashlib",
   "base64",
-  "time",
-  "datetime",
   "pathlib",
   "socket",
   "ssl",
@@ -209,6 +193,33 @@ const BUILTIN_OWNER_PREFIXES = new Set([
   "threading",
   "multiprocessing",
 ]);
+
+// Owners that often refer to stdlib/Web APIs BUT can also be real user-defined classes (e.g. `class Headers` in C#).
+// Verifiers skip these only when the repository itself does NOT define the owner type/class.
+const AMBIGUOUS_OWNER_PREFIXES = new Set([
+  "url",
+  "headers",
+  "request",
+  "response",
+  "buffer",
+  "process",
+  "error",
+  "file",
+  "dir",
+  "io",
+  "uri",
+  "net",
+  "yaml",
+  "xml",
+  "time",
+  "datetime",
+]);
+
+export function isAmbiguousBuiltinOwner(sym: string): boolean {
+  if (!sym.includes(".")) return false;
+  const owner = sym.split(".")[0]!.toLowerCase();
+  return AMBIGUOUS_OWNER_PREFIXES.has(owner);
+}
 
 function normalizePath(raw: string): string {
   return raw.replace(/\\/g, "/").replace(/^\.\//, "");

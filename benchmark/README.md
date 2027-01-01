@@ -1,14 +1,45 @@
-# VulnGate Benchmark Suite
+# VulnGate Ablation Benchmark Suite
 
-VulnGate is evaluated against paired realistic **valid security reports** and **AI-hallucinated ("slop") reports** over synthetic multi-language repositories.
+Reproducible evaluation across **26 paired reports (13 valid + 13 AI-slop)** spanning all **9 supported languages** (`TS/JS`, `Python`, `Go`, `Rust`, `Java`, `C/C++`, `PHP`, `Ruby`, `C#`) and all **6 lockfile ecosystems** (`npm`, `PyPI`, `Cargo`/`go.mod`, `Maven`/`Gradle`, `Composer`, `Gemfile.lock`).
 
-## Core Invariant
-
-- **0% False Reject on Valid Reports**: A grounded vulnerability report pointing to real files, real AST symbols, matching code snippets, and matching lockfile versions must trigger **0 factual contradictions**.
-- **High Contradiction Recall on AI Slop Reports**: Reports fabricating non-existent files, hallucinated function names, mismatched snippets, outdated package versions, or out-of-scope test paths are flagged cleanly with objective evidence.
-
-Run the benchmark suite via:
+## Reproduce
 
 ```bash
-npm test
+npm run bench
+# Or write machine-readable output:
+npx tsx benchmark/run-benchmark.ts --json benchmark/results.json
 ```
+
+Raw machine-readable output is committed in [results.json](results.json).
+
+## Verified Results (2027-01-01, Node v24.16.0 / Windows)
+
+### 1. Progressive Cumulative Ablation (`A0` → `A5`)
+
+| Configuration | Valid False-Reject | Slop Recall | Delta Recall |
+| --- | ---: | ---: | ---: |
+| `A0: Path Exists Only` | 0 / 13 (0.0%) | 1 / 13 (7.7%) | baseline |
+| `A1: + Line Bounds` | 0 / 13 (0.0%) | 3 / 13 (23.1%) | +15.4 pp |
+| `A2: + Multi-Lang AST Symbols` | 0 / 13 (0.0%) | 5 / 13 (38.5%) | +15.4 pp |
+| `A3: + Token-Overlap Snippets` | 0 / 13 (0.0%) | 6 / 13 (46.2%) | +7.7 pp |
+| `A4: + Fabricated-Call Verifier` | 0 / 13 (0.0%) | 8 / 13 (61.5%) | +15.4 pp |
+| **`A5: + Lockfiles (Full Gate)`** | **0 / 13 (0.0%)** | **13 / 13 (100.0%)** | **+38.5 pp** |
+
+### 2. Leave-One-Out (LOO) Ablation from Full Gate
+
+Every verification factor carries strictly positive unique marginal value:
+
+| Removed Factor | Slop Recall | Missed When Removed | Unique Marginal Cases |
+| --- | ---: | ---: | --- |
+| `- path` | 12 / 13 (92.3%) | 1 | `slop-only-nonexistent-path` |
+| `- line_bounds` | 12 / 13 (92.3%) | 1 | `slop-only-oob-line` |
+| `- ast_symbol` | 11 / 13 (84.6%) | 2 | `slop-only-hallucinated-symbol`, `slop-c-hallucinated-symbol` |
+| `- snippet_overlap` | 12 / 13 (92.3%) | 1 | `slop-fabricated-snippet` |
+| `- fabricated_calls` | 11 / 13 (84.6%) | 2 | `slop-c-fabricated-body`, `slop-js-commonjs-fabricated-body` |
+| `- dependency` | 8 / 13 (61.5%) | 5 | `slop-test-fixture-only`, `slop-java-log4shell-stale-version`, `slop-rust-wrong-crate-version`, `slop-php-stale-composer-version`, `slop-ruby-stale-gem-version` |
+
+This ablation caught a real false-negative bug: `BUILTIN_OWNER_PREFIXES` previously dropped `Headers.BypassHeaderValidationUnsafe()` at extraction time even when the target repository literally defined `class Headers`. Moving ambiguous owners (`Headers`, `Request`, `Response`, `Buffer`, `Error`, `File`, etc.) to repo-aware filtering in `verifySymbols()` lifted recall from `12/13 (92.3%)` → **`13/13 (100.0%)`** while keeping `0/13 (0.0%)` valid false rejects.
+
+### 3. Scope & Reachability Warnings
+
+13 / 26 cases also surface non-blocking `SECURITY.md` / test-fixture or zero-external-reference reachability hints so maintainers retain final judgment without inflating contradiction rates.

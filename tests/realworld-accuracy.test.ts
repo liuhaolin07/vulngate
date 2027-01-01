@@ -26,12 +26,12 @@ describe("real-world GitHub evaluation accuracy fixes", () => {
     expect(claims.filePaths).not.toContain("web/src/App.ts");
   });
 
-  it("ignores common Python/PHP/Ruby stdlib symbols from real GHSAs", () => {
+  it("ignores common Python/PHP stdlib symbols and flags ambiguous owners for repo-aware filtering", () => {
     const md = "Calls `codecs.lookup()`, `parse_url()`, and `File.expand_path()` on user input.";
     const claims = extractClaimsFromMarkdown(md);
     expect(claims.symbols).not.toContain("codecs.lookup");
     expect(claims.symbols).not.toContain("parse_url");
-    expect(claims.symbols).not.toContain("File.expand_path");
+    expect(claims.symbols).toContain("File.expand_path");
   });
 
   it("extracts CommonJS property, prototype, exports, and class-property arrow functions", () => {
@@ -164,5 +164,25 @@ public class Outer {
 
     const claims = extractClaimsFromMarkdown(md);
     expect(claims.snippets).toEqual([]);
+  });
+
+  it("keeps ambiguous owner symbols when repo defines that class and ignores them otherwise", () => {
+    const claims = extractClaimsFromMarkdown("Calls `Headers.BypassUnsafe()` and `File.expand_path()`.");
+    expect(claims.symbols).toContain("Headers.BypassUnsafe");
+    expect(claims.symbols).toContain("File.expand_path");
+
+    const fakeIndex = {
+      repoPath: ".",
+      files: new Set<string>(["cs/Headers.cs"]),
+      fileContents: new Map<string, string>(),
+      symbols: [],
+      symbolsByName: new Map([
+        ["Headers", [{ name: "Headers", qualifiedName: "Headers", kind: "class" as const, filePath: "cs/Headers.cs", startLine: 1, endLine: 10 }]],
+      ]),
+      dependencies: new Map(),
+      outOfScopePatterns: [],
+    };
+    const res = verifyWithIndex(fakeIndex, "Calls `Headers.BypassUnsafe()` and `File.expand_path()`.");
+    expect(res.results.filter((r) => r.status === "contradicted").map((r) => r.claim)).toEqual(["Headers.BypassUnsafe"]);
   });
 });
