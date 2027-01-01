@@ -1,10 +1,11 @@
 import type { DependencyClaim, ExtractedClaims, LineClaim, SnippetClaim } from "../types.js";
 
-const FENCED_BLOCK_RE = /```([a-zA-Z0-9_-]*)\r?\n([\s\S]*?)```/g;
+const FENCED_BLOCK_RE = /```([^\r\n`]*)\r?\n([\s\S]*?)```/g;
+const POC_HEADING_RE = /^#{1,4}\s+(?:poc|proof\s+of\s+concept|repro(?:duction|duce)?|steps\s+to\s+reproduce|exploit|impact|mitigation|workarounds?|references?)\b/im;
 
-// Curated real source/config/doc file extensions — prevents false paths like `t/evil.example` or `8000/127.0.0.1`.
+// Curated real source/config/doc file extensions — longest variants first so `.cs`/`.tsx`/`.kts` never truncate to `.c`/`.ts`/`.kt`.
 const KNOWN_EXTS =
-  "(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|pyi|go|rs|java|kt|kts|scala|c|h|cc|cpp|cxx|hpp|cs|php|rb|swift|lua|sh|bash|zsh|ps1|sql|json|ya?ml|toml|xml|html?|css|scss|less|md|markdown|txt|env|lock|gradle|cfg|ini|conf|proto|graphql|gql|vue|svelte|ets|dockerfile|mk)";
+  "(?:tsx|ts|mts|cts|jsx|js|mjs|cjs|pyi|py|go|rs|java|kts|kt|scala|cpp|cxx|cc|hpp|cs|c|h|php|rb|swift|lua|bash|zsh|sh|ps1|sql|json|ya?ml|toml|xml|xhtml|html?|css|scss|less|markdown|md|txt|env|lock|gradle|cfg|ini|conf|proto|graphql|gql|vue|svelte|ets|dockerfile|mk)";
 
 const FILE_LINE_RE = new RegExp(
   `(?<![A-Za-z0-9_/@.-])([A-Za-z0-9_.-]+(?:\\/[A-Za-z0-9_.\\-[\\]]+)+\\.${KNOWN_EXTS})(?:(?::|#L)(\\d+)(?:(?:-|-#L)(\\d+))?)?(?![A-Za-z0-9_/-])`,
@@ -18,7 +19,7 @@ const ROOT_FILE_RE = new RegExp(
 
 // GitHub / GitLab / Gitee blob permalink extractor: https://github.com/org/repo/blob/<ref>/path/file.ts#L10-L20
 const BLOB_URL_RE = new RegExp(
-  `https?:\\/\\/(?:github\\.com|gitlab\\.com|gitee\\.com|gitcode\\.com)\\/[^/\\s]+\\/[^/\\s]+\\/(?:blob|tree)\\/[^/\\s]+\\/([A-Za-z0-9_./\\-[\\]]+\\.${KNOWN_EXTS})(?:#L(\\d+)(?:-L?(\\d+))?)?`,
+  `https?:\\/\\/(?:github\\.com|gitlab\\.com|gitee\\.com|gitcode\\.com)\\/[^/\\s]+\\/[^/\\s]+\\/(?:blob|tree)\\/[^/\\s]+\\/([A-Za-z0-9_./\\-[\\]]+\\.${KNOWN_EXTS})(?:#L(\\d+)(?:-L?(\\d+))?)?(?![A-Za-z0-9_/-])`,
   "gi",
 );
 
@@ -109,6 +110,43 @@ const IGNORED_SYMBOL_WORDS = new Set([
   "tostring",
   "valueof",
   "hasownproperty",
+  // Common PHP / Python / Ruby stdlib functions
+  "parse_url",
+  "getenv",
+  "ini_get",
+  "preg_match",
+  "strlen",
+  "strpos",
+  "substr",
+  "explode",
+  "implode",
+  "array_merge",
+  "json_decode",
+  "json_encode",
+  "urlencode",
+  "urldecode",
+  "htmlspecialchars",
+  "strip_tags",
+  "base64_decode",
+  "base64_encode",
+  "expand_path",
+  "realpath",
+  "basename",
+  "dirname",
+  "getattr",
+  "setattr",
+  "hasattr",
+  "isinstance",
+  "issubclass",
+  "len",
+  "range",
+  "str",
+  "int",
+  "dict",
+  "list",
+  "set",
+  "tuple",
+  "bytes",
 ]);
 
 const BUILTIN_OWNER_PREFIXES = new Set([
@@ -144,6 +182,32 @@ const BUILTIN_OWNER_PREFIXES = new Set([
   "urllib",
   "subprocess",
   "child_process",
+  // Python / Ruby / Go stdlib modules & core classes
+  "codecs",
+  "file",
+  "dir",
+  "io",
+  "encoding",
+  "uri",
+  "net",
+  "yaml",
+  "xml",
+  "hashlib",
+  "base64",
+  "time",
+  "datetime",
+  "pathlib",
+  "socket",
+  "ssl",
+  "tempfile",
+  "shutil",
+  "itertools",
+  "functools",
+  "collections",
+  "typing",
+  "asyncio",
+  "threading",
+  "multiprocessing",
 ]);
 
 function normalizePath(raw: string): string {
@@ -305,36 +369,61 @@ export function extractClaimsFromMarkdown(markdown: string): ExtractedClaims {
     const before = markdown.slice(cursor, startIdx);
     proseSegments.push(before);
 
-    const nearBefore = before.slice(-260);
+    const headingSplit = before.split(/^(?=#{1,4}\s+)/m);
+    const sameSectionBefore = headingSplit[headingSplit.length - 1] ?? before;
+    const isNonSourceSection = POC_HEADING_RE.test(sameSectionBefore) || POC_HEADING_RE.test(before.slice(-260));
+    const nearBefore = (isNonSourceSection ? sameSectionBefore : before).slice(-260);
     let nearPath: string | undefined;
     let nearLine: number | undefined;
-    for (const bm of nearBefore.matchAll(BLOB_URL_RE)) {
-      nearPath = normalizePath(bm[1]!);
-      nearLine = bm[2] ? Number.parseInt(bm[2], 10) : undefined;
-    }
-    for (const pm of nearBefore.matchAll(FILE_LINE_RE)) {
-      if (!looksLikeUrl(nearBefore, pm.index ?? 0)) {
-        nearPath = normalizePath(pm[1]!);
-        nearLine = pm[2] ? Number.parseInt(pm[2], 10) : undefined;
+    if (!POC_HEADING_RE.test(sameSectionBefore)) {
+      for (const bm of nearBefore.matchAll(BLOB_URL_RE)) {
+        nearPath = normalizePath(bm[1]!);
+        nearLine = bm[2] ? Number.parseInt(bm[2], 10) : undefined;
+      }
+      for (const pm of nearBefore.matchAll(FILE_LINE_RE)) {
+        if (!looksLikeUrl(nearBefore, pm.index ?? 0)) {
+          nearPath = normalizePath(pm[1]!);
+          nearLine = pm[2] ? Number.parseInt(pm[2], 10) : undefined;
+        }
       }
     }
     if (nearPath) {
       lastPathMention = nearPath;
       lastLineMention = nearLine;
+    } else if (headingSplit.length > 1 && POC_HEADING_RE.test(sameSectionBefore)) {
+      // Do not compare standalone PoC/exploit/impact snippets against an earlier source file.
+      lastPathMention = undefined;
+      lastLineMention = undefined;
     }
 
-    const lang = (match[1] ?? "").trim().toLowerCase() || undefined;
+    const rawLang = (match[1] ?? "").trim().split(/\s+/)[0] ?? "";
+    const lang = rawLang.toLowerCase() || undefined;
     const rawCode = (match[2] ?? "").trim();
     const isShellBlock =
-      lang === "bash" || lang === "sh" || lang === "shell" || lang === "console" || lang === "powershell" || lang === "http";
+      lang === "bash" ||
+      lang === "sh" ||
+      lang === "shell" ||
+      lang === "console" ||
+      lang === "powershell" ||
+      lang === "ps1" ||
+      lang === "http" ||
+      lang === "text" ||
+      lang === "log";
     const normalizedCode = normalizeDiffBlock(rawCode, lang);
 
-    if (!isShellBlock && looksLikeCodeLine(normalizedCode)) {
+    if (!isShellBlock && looksLikeCodeLine(normalizedCode) && (nearPath || lastPathMention)) {
       snippets.push({
         language: lang,
         code: normalizedCode,
         associatedPath: nearPath ?? lastPathMention,
         associatedStartLine: nearLine ?? lastLineMention,
+      });
+    } else if (!isShellBlock && looksLikeCodeLine(normalizedCode) && !POC_HEADING_RE.test(sameSectionBefore)) {
+      snippets.push({
+        language: lang,
+        code: normalizedCode,
+        associatedPath: undefined,
+        associatedStartLine: undefined,
       });
     }
 

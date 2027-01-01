@@ -71,6 +71,68 @@ export class TypeScriptJavaScriptAdapter implements LanguageAdapter {
           startLine: lineOf(node.getStart(sf)),
           endLine: lineOf(node.getEnd()),
         });
+      } else if (ts.isEnumDeclaration(node)) {
+        const name = node.name.text;
+        out.push({
+          name,
+          qualifiedName: name,
+          kind: "type",
+          filePath: relativePath,
+          startLine: lineOf(node.getStart(sf)),
+          endLine: lineOf(node.getEnd()),
+        });
+      } else if (ts.isModuleDeclaration(node) && ts.isIdentifier(node.name)) {
+        const name = node.name.text;
+        out.push({
+          name,
+          qualifiedName: name,
+          kind: "class",
+          filePath: relativePath,
+          startLine: lineOf(node.getStart(sf)),
+          endLine: lineOf(node.getEnd()),
+        });
+      } else if (
+        ts.isPropertyDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.initializer &&
+        (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
+      ) {
+        const mname = node.name.text;
+        out.push({
+          name: mname,
+          qualifiedName: className ? `${className}.${mname}` : mname,
+          kind: "method",
+          filePath: relativePath,
+          startLine: lineOf(node.getStart(sf)),
+          endLine: lineOf(node.getEnd()),
+          paramCount: node.initializer.parameters.length,
+        });
+      } else if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        ts.isPropertyAccessExpression(node.left) &&
+        (ts.isFunctionExpression(node.right) || ts.isArrowFunction(node.right))
+      ) {
+        // CommonJS / prototype / object-method assignments:
+        // e.g. `res.location = function location(url) {}`, `exports.foo = () => {}`, `Foo.prototype.bar = function() {}`
+        const propName = node.left.name.text;
+        const ownerRaw = node.left.expression.getText(sf).trim();
+        let owner = ownerRaw;
+        if (ownerRaw === "module.exports" || ownerRaw === "exports") {
+          owner = "exports";
+        } else if (ownerRaw.endsWith(".prototype")) {
+          owner = ownerRaw.slice(0, -".prototype".length);
+        }
+        const isSafeOwner = /^[A-Za-z_$][A-Za-z0-9_$.]*$/.test(owner);
+        out.push({
+          name: propName,
+          qualifiedName: isSafeOwner ? `${owner}.${propName}` : propName,
+          kind: "method",
+          filePath: relativePath,
+          startLine: lineOf(node.getStart(sf)),
+          endLine: lineOf(node.getEnd()),
+          paramCount: node.right.parameters.length,
+        });
       } else if (ts.isMethodDeclaration(node) && ts.isIdentifier(node.name)) {
         const mname = node.name.text;
         out.push({

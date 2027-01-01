@@ -4,6 +4,21 @@ function cleanRangeVersion(raw: string): string {
   return raw.trim().replace(/^[~^>=<v\s]+/, "");
 }
 
+function isLocalOrNonRegistrySpec(raw: string): boolean {
+  const lower = raw.trim().toLowerCase();
+  return (
+    lower.startsWith("file:") ||
+    lower.startsWith("link:") ||
+    lower.startsWith("workspace:") ||
+    lower.startsWith("portal:") ||
+    lower.startsWith("patch:") ||
+    lower.startsWith("git+") ||
+    lower.startsWith("git://") ||
+    lower.startsWith("http://") ||
+    lower.startsWith("https://")
+  );
+}
+
 export class NpmLockfileAdapter implements LockfileAdapter {
   readonly name = "npm";
   readonly filenames = ["package.json", "package-lock.json", "pnpm-lock.yaml"] as const;
@@ -15,11 +30,20 @@ export class NpmLockfileAdapter implements LockfileAdapter {
     if (base === "package.json") {
       try {
         const pkg = JSON.parse(content) as Record<string, unknown>;
+        // Index the repository's own package name/version (e.g. `express@5.3.0`, `marked@18.4.5`).
+        if (typeof pkg.name === "string" && typeof pkg.version === "string" && pkg.name.trim() && pkg.version.trim()) {
+          out.push({
+            name: pkg.name.trim(),
+            version: cleanRangeVersion(pkg.version),
+            sourceFile: relativePath,
+            ecosystem: "npm",
+          });
+        }
         for (const section of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
           const map = pkg[section];
           if (!map || typeof map !== "object") continue;
           for (const [name, ver] of Object.entries(map as Record<string, unknown>)) {
-            if (typeof ver === "string") {
+            if (typeof ver === "string" && !isLocalOrNonRegistrySpec(ver)) {
               out.push({
                 name,
                 version: cleanRangeVersion(ver),

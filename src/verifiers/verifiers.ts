@@ -322,13 +322,21 @@ export function verifyDependencies(claims: ExtractedClaims, index: RepoIndex): C
         evidence: { sourceFile: exact.sourceFile, actualVersion: exact.version },
       });
     } else {
-      const actualSummary = [...new Set(actualList.map((a) => `${a.version} (${a.sourceFile})`))].join(", ");
+      const sorted = [...actualList].sort((a, b) => {
+        const aRoot = a.sourceFile.includes("/") ? 1 : 0;
+        const bRoot = b.sourceFile.includes("/") ? 1 : 0;
+        if (aRoot !== bRoot) return aRoot - bRoot;
+        const aLock = /lock/i.test(a.sourceFile) ? 1 : 0;
+        const bLock = /lock/i.test(b.sourceFile) ? 1 : 0;
+        return aLock - bLock;
+      });
+      const actualSummary = [...new Set(sorted.map((a) => `${a.version} (${a.sourceFile})`))].join(", ");
       results.push({
         dimension: "dependency_version",
         status: "contradicted",
         claim: dep.raw,
         message: `Version mismatch for \`${dep.name}\`: report claims \`${dep.claimedVersion}\`, repository has ${actualSummary}.`,
-        evidence: { claimedVersion: dep.claimedVersion, actual: actualList.slice(0, 5) },
+        evidence: { claimedVersion: dep.claimedVersion, actual: sorted.slice(0, 5) },
       });
     }
   }
@@ -373,10 +381,10 @@ export function verifyReachability(claims: ExtractedClaims, index: RepoIndex): C
   const results: ClaimResult[] = [];
 
   for (const sym of claims.symbols) {
-    const hits = index.symbolsByName.get(sym) ?? [];
-    if (hits.length === 0) continue;
-
     const bare = sym.includes(".") ? sym.split(".").pop()! : sym;
+    const directHits = index.symbolsByName.get(sym) ?? [];
+    const hits = directHits.length > 0 ? directHits : bare !== sym ? (index.symbolsByName.get(bare) ?? []) : [];
+    if (hits.length === 0) continue;
     const allInTests = hits.every((h) => isLikelyTestOrFixturePath(h.filePath));
     if (allInTests) {
       results.push({

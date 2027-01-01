@@ -2,9 +2,10 @@ import type { LanguageAdapter, SymbolInfo } from "../types.js";
 
 const CLASS_RE = /^([ \t]*)class\s+([A-Za-z_][A-Za-z0-9_]*)\b/;
 const DEF_RE = /^([ \t]*)(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)/;
+const DEF_MULTILINE_RE = /^([ \t]*)(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\((.*)$/;
 
 function countParams(paramText: string): number {
-  const cleaned = paramText.trim();
+  const cleaned = paramText.trim().replace(/,+$/, "").trim();
   if (!cleaned) return 0;
   let depth = 0;
   let count = 1;
@@ -91,10 +92,31 @@ export class PythonAdapter implements LanguageAdapter {
         continue;
       }
 
-      const defMatch = rawLine.match(DEF_RE);
+      const defMatch = rawLine.match(DEF_RE) ?? rawLine.match(DEF_MULTILINE_RE);
       if (defMatch) {
         const name = defMatch[2]!;
-        const params = defMatch[3] ?? "";
+        let params = defMatch[3] ?? "";
+        // Accumulate multi-line function parameter lists up to the closing `)`.
+        if (!rawLine.match(DEF_RE)) {
+          let depth = 1;
+          for (const ch of params) {
+            if (ch === "(") depth++;
+            else if (ch === ")") depth--;
+          }
+          let scan = i + 1;
+          while (depth > 0 && scan < lines.length && scan <= i + 25) {
+            const nextLine = lines[scan] ?? "";
+            for (const ch of nextLine) {
+              if (ch === "(") depth++;
+              else if (ch === ")") {
+                depth--;
+                if (depth === 0) break;
+              }
+              params += ch;
+            }
+            scan++;
+          }
+        }
         const enclosingClass = classStack[classStack.length - 1];
         const isMethod = Boolean(enclosingClass && curIndent > enclosingClass.indent);
         const idx = symbols.length;
