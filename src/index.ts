@@ -18,6 +18,7 @@ export { CLanguageAdapter } from "./languages/c-cpp.js";
 export { PhpAdapter } from "./languages/php.js";
 export { RubyAdapter } from "./languages/ruby.js";
 export { CSharpAdapter } from "./languages/csharp.js";
+export { ShellAdapter } from "./languages/shell.js";
 export { createDefaultLockfileRegistry, LockfileRegistry } from "./lockfiles/registry.js";
 export { NpmLockfileAdapter } from "./lockfiles/npm.js";
 export { PythonLockfileAdapter } from "./lockfiles/python.js";

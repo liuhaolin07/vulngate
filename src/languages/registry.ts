@@ -8,6 +8,7 @@ import { PhpAdapter } from "./php.js";
 import { PythonAdapter } from "./python.js";
 import { RubyAdapter } from "./ruby.js";
 import { RustAdapter } from "./rust.js";
+import { ShellAdapter } from "./shell.js";
 import { TypeScriptJavaScriptAdapter } from "./ts-js.js";
 
 export class LanguageRegistry {
@@ -38,5 +39,6 @@ export function createDefaultLanguageRegistry(): LanguageRegistry {
   reg.register(new PhpAdapter());
   reg.register(new RubyAdapter());
   reg.register(new CSharpAdapter());
+  reg.register(new ShellAdapter());
   return reg;
 }
