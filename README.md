@@ -109,12 +109,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: liuhaolin07/vulngate@v0.4.1
+      - uses: liuhaolin07/vulngate@v0.5.0
         with:
           comment-on-issue: "true"
 ```
 
 Re-running on issue edits or re-labels updates the existing `<!-- vulngate-fact-check -->` comment in place instead of posting duplicates.
+
+For copy-paste recipes — a GitHub Issue Form paired with this Action,
+`.vulngate.json` policy examples, and a scheduled batch-triage workflow —
+see the [CI cookbook](docs/ci-cookbook.md).
 
 ---
 
@@ -146,7 +150,7 @@ VulnGate is structured into clean plugin slots (`src/languages/`, `src/lockfiles
 5. **`SECURITY.md` 排除范围与测试夹具路径核验**
 6. **非测试源码引用可达性提示**
 
-安装使用：可直接 `npx vulngate verify --repo . --report report.md`、**单次索引批量分诊** `vulngate batch --repo . --reports-dir ./issues`，或以零依赖 stdio **MCP Server**（`npx -y vulngate mcp --allow-root /path/to/workspaces`）接入 Claude Desktop / Cursor / Windsurf；GitHub Action（`liuhaolin07/vulngate@v0.4.1`）已支持幂等更新同一条核验评论（不刷屏）。欢迎通过 PR 扩展 NuGet / Kotlin / Swift / `README_ZH.md` / 基准集，详见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [`good first issue`](https://github.com/liuhaolin07/vulngate/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)。
+安装使用：可直接 `npx vulngate verify --repo . --report report.md`、**单次索引批量分诊** `vulngate batch --repo . --reports-dir ./issues`，或以零依赖 stdio **MCP Server**（`npx -y vulngate mcp --allow-root /path/to/workspaces`）接入 Claude Desktop / Cursor / Windsurf；GitHub Action（`liuhaolin07/vulngate@v0.5.0`）已支持幂等更新同一条核验评论（不刷屏）。欢迎通过 PR 扩展 NuGet / Kotlin / Swift / `README_ZH.md` / 基准集，详见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [`good first issue`](https://github.com/liuhaolin07/vulngate/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)。
 
 ## License
 

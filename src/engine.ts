@@ -21,7 +21,7 @@ import {
   verifySymbols,
 } from "./verifiers/verifiers.js";
 
-export const TOOL_VERSION = "0.4.1";
+export const TOOL_VERSION = "0.5.0";
 
 const SKIP_DIRS = new Set([
   ".git",
