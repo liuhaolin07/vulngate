@@ -3,6 +3,14 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.4.1] - 2027-01-01
+
+### Fixed
+- **Markdown extractor accuracy** (`src/extractor/markdown-extractor.ts`): ordered `KNOWN_EXTS` longest-first with tail boundary on `BLOB_URL_RE` (fixes `.cs`/`.tsx`/`.kts` truncation), widened `FENCED_BLOCK_RE` to support ```` ```c# ```` / ```` ```c++ ```` / info-strings without desynchronizing subsequent fences, isolated `nearBefore` across `### PoC`/`Impact`/`Mitigation` headings, skipped `text`/`log`/`ps1` blocks, and expanded stdlib filters (`codecs`, `File`, `parse_url`, `expand_path`, etc.) (`#29`).
+- **Multi-language symbol extraction** (`src/languages/ts-js.ts`, `python.ts`, `go.ts`, `java.ts`): added CommonJS/prototype/`exports` function assignments, class arrow properties, `enum`/`namespace`, multi-line Python `def` (fixing trailing-comma param count), multi-line Go `func`, and Java package-private methods with nested-class brace-depth tracking (`#29`).
+- **npm self-versioning & mismatch ordering** (`src/lockfiles/npm.ts`, `src/verifiers/verifiers.ts`): indexed root `package.json` `name`/`version`, skipped local/non-registry specs (`file:`, `link:`, `workspace:`, `git+`, `http(s)://`), sorted root manifests ahead of nested lockfile entries, and aligned `verifyReachability` bare-name fallback (`#29`).
+- **Public API exports** (`src/index.ts`): exported `verifyWithIndex`, `RepoIndex`, `verifyReportsBatch`, `PhpAdapter`, `RubyAdapter`, `CSharpAdapter`, `ComposerLockfileAdapter`, and `RubyLockfileAdapter` (`#29`).
+
 ## [0.4.0] - 2027-01-01
 
 ### Added
