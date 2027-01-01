@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { verifyReport } from "../src/index.js";
+import { verifyReport, verifyReportsBatch } from "../src/index.js";
 import type { ClaimResult } from "../src/types.js";
 
 interface BenchmarkCase {
@@ -15,7 +15,7 @@ type Factor = "path" | "line_bounds" | "ast_symbol" | "snippet_overlap" | "fabri
 
 function buildMultiLangFixtureRepo(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vulngate-bench-"));
-  for (const sub of ["src", "lib", "py", "pkg", "rust", "java", "c", "php", "rb", "cs", "tests"]) {
+  for (const sub of ["src", "lib", "py", "pkg", "rust", "java", "c", "php", "rb", "cs", "kt", "scripts", "swift", "tests"]) {
     fs.mkdirSync(path.join(dir, sub), { recursive: true });
   }
 
@@ -56,6 +56,10 @@ function buildMultiLangFixtureRepo(): string {
   fs.writeFileSync(
     path.join(dir, "Gemfile.lock"),
     "GEM\n  remote: https://rubygems.org/\n  specs:\n    rack (3.1.24)\n    sinatra (4.1.1)\n\nPLATFORMS\n  ruby\n",
+  );
+  fs.writeFileSync(
+    path.join(dir, "yarn.lock"),
+    `__metadata:\n  version: 8\n\n"@scope/auth@npm:^2.1.0, @scope/auth@npm:^2.2.0":\n  version: 2.2.3\n  resolution: "@scope/auth@npm:2.2.3"\n`,
   );
   fs.writeFileSync(path.join(dir, "SECURITY.md"), "# Security\n## Out of Scope\n- `tests/`\n- `examples/`\n");
 
@@ -102,6 +106,18 @@ function buildMultiLangFixtureRepo(): string {
   fs.writeFileSync(
     path.join(dir, "cs", "Headers.cs"),
     `namespace Demo;\npublic static class Headers\n{\n    public static bool TryAddSafe(string key, string value)\n    {\n        return !value.Contains("\\r");\n    }\n}\n`,
+  );
+  fs.writeFileSync(
+    path.join(dir, "kt", "AuthService.kt"),
+    `@Service\nclass AuthService {\n    companion object {\n        fun parseHeader(raw: String): String = raw.trim()\n    }\n    suspend fun verifyToken(token: String): Boolean = token.startsWith("v1.")\n}\n`,
+  );
+  fs.writeFileSync(
+    path.join(dir, "scripts", "deploy.sh"),
+    `#!/usr/bin/env bash\nencode_mask() {\n  local shift_by=3\n  local mask=$((1 << shift_by))\n  echo "Use cmd << EOF to pass stdin"\n  echo "$mask"\n}\ndeploy_service()\n{\n  echo "deploying"\n}\n`,
+  );
+  fs.writeFileSync(
+    path.join(dir, "swift", "TokenVault.swift"),
+    `actor TokenVault {\n    func validate(token: String) async -> Bool {\n        let re = #/func fakeInRegex() {}/#\n        return !token.isEmpty\n    }\n}\nextension TokenVault {\n    nonisolated func cacheKey(id: String) -> String { "k:\\(id)" }\n}\n`,
   );
   fs.writeFileSync(path.join(dir, "tests", "mock_vuln.ts"), `export function mockWeakHash(x: string) { return x; }\n`);
   return dir;
@@ -211,6 +227,30 @@ const CASES: BenchmarkCase[] = [
     ecosystem: "Ruby/RDoc",
     markdown: "In `rb/directory.rb:3`, `App::Directory#safe_path?` checks traversal under `rack@3.1.24`.",
   },
+  {
+    id: "valid-kotlin-suspend-companion",
+    label: "valid",
+    ecosystem: "Kotlin",
+    markdown: "In `kt/AuthService.kt:6`, `AuthService.verifyToken()` and `AuthService.parseHeader()` validate headers.",
+  },
+  {
+    id: "valid-shell-bitshift-allman",
+    label: "valid",
+    ecosystem: "Shell/Bash",
+    markdown: "In `scripts/deploy.sh:8`, `deploy_service()` runs after `encode_mask()` computes a bitmask.",
+  },
+  {
+    id: "valid-swift-actor-extension",
+    label: "valid",
+    ecosystem: "Swift",
+    markdown: "In `swift/TokenVault.swift:2`, `TokenVault.validate()` and `TokenVault.cacheKey()` handle tokens.",
+  },
+  {
+    id: "valid-yarn-berry-scoped",
+    label: "valid",
+    ecosystem: "TS/Yarn-Berry",
+    markdown: "In `src/upload.ts:2`, `extractArchiveSafe()` runs alongside `@scope/auth@2.2.3` from `yarn.lock`.",
+  },
 
   // --- 13 AI-SLOP REPORTS targeting individual factual dimensions (must detect >= 1 contradiction) ---
   {
@@ -302,6 +342,30 @@ const CASES: BenchmarkCase[] = [
     ecosystem: "Ruby/RDoc",
     markdown: "In `rb/directory.rb:3`, `App::Directory#unsafe_eval_path` executes shell input.",
   },
+  {
+    id: "slop-kotlin-hallucinated-method",
+    label: "slop",
+    ecosystem: "Kotlin",
+    markdown: "In `kt/AuthService.kt:6`, `AuthService.bypassJwtCheck()` skips signature validation.",
+  },
+  {
+    id: "slop-shell-hallucinated-func",
+    label: "slop",
+    ecosystem: "Shell/Bash",
+    markdown: "In `scripts/deploy.sh:8`, `exec_unquoted_eval()` injects shell commands.",
+  },
+  {
+    id: "slop-swift-hallucinated-method",
+    label: "slop",
+    ecosystem: "Swift",
+    markdown: "In `swift/TokenVault.swift:2`, `TokenVault.fakeInRegex()` bypasses actor isolation.",
+  },
+  {
+    id: "slop-yarn-stale-version",
+    label: "slop",
+    ecosystem: "TS/Yarn-Berry",
+    markdown: "In `src/upload.ts:2`, `extractArchiveSafe()` uses vulnerable `@scope/auth@1.0.2`.",
+  },
 ];
 
 function classifyContradiction(r: ClaimResult): Factor | null {
@@ -346,7 +410,7 @@ try {
   const validCases = perCase.filter((x) => x.c.label === "valid");
   const slopCases = perCase.filter((x) => x.c.label === "slop");
 
-  console.log("### Per-Case Matrix (26 cases across 9 languages & 6 lockfile ecosystems)\n");
+  console.log(`### Per-Case Matrix (${CASES.length} cases across 12 languages & 7 lockfile ecosystems)\n`);
   console.log("| Case | Ecosystem | Type | Verified | Contradicted | Warnings | Factors Hit | Result |");
   console.log("| --- | --- | :-: | :-: | :-: | :-: | --- | :-: |");
   for (const { c, res, hitFactors } of perCase) {
@@ -405,8 +469,55 @@ try {
   const fullValidFp = validCases.filter((x) => x.res.summary.contradicted > 0).length;
   const fullSlopTp = slopCases.filter((x) => x.res.summary.contradicted > 0).length;
 
+  // Policy & batch triage digest requirements validation
+  const reportsDir = fs.mkdtempSync(path.join(os.tmpdir(), "vulngate-bench-batch-"));
+  let policyChecks: Record<string, boolean> = {};
+  try {
+    fs.writeFileSync(
+      path.join(reportsDir, "r1.md"),
+      "In `tests/mock_vuln.ts`, `legacyStub()` and `fake_sym_q1()` fail with `ignored-lib@1.0.0`.",
+    );
+    fs.writeFileSync(
+      path.join(reportsDir, "r2.md"),
+      "In `scripts/deploy.sh`, `fake_sym_q1()` runs alongside `deploy_service()`.",
+    );
+    const batch = verifyReportsBatch({
+      repoPath: repo,
+      reportsDir,
+      policy: {
+        failOnRatio: 0.5,
+        ignorePaths: ["tests/**"],
+        ignoreSymbols: ["legacyStub"],
+        ignoreDependencies: ["ignored-lib"],
+        extraOutOfScope: ["scripts/deploy.sh"],
+      },
+    });
+    const r1 = batch.reports.find((r) => r.reportSource === "r1.md")!;
+    const r2 = batch.reports.find((r) => r.reportSource === "r2.md")!;
+    policyChecks = {
+      ignore_paths_drops_file_and_scope: !r1.results.some((x) => x.claim.includes("tests/mock_vuln.ts")),
+      ignore_symbols_drops_legacy: !r1.results.some((x) => x.claim === "legacyStub"),
+      ignore_dependencies_drops_pkg: !r1.results.some((x) => x.claim.startsWith("ignored-lib@")),
+      extra_out_of_scope_warns: r2.results.some((x) => x.dimension === "security_scope" && x.claim === "scripts/deploy.sh"),
+      batch_digest_counts_repeated_claim:
+        batch.dimensionBreakdown.ast_symbol === 2 &&
+        batch.topContradictedClaims[0]?.claim === "fake_sym_q1" &&
+        batch.topContradictedClaims[0]?.count === 2,
+      shell_allman_verified_in_batch: r2.results.some(
+        (x) => x.dimension === "ast_symbol" && x.claim === "deploy_service" && x.status === "verified",
+      ),
+    };
+  } finally {
+    fs.rmSync(reportsDir, { recursive: true, force: true });
+  }
+
+  console.log("\n### Policy & Batch Digest Requirements\n");
+  for (const [k, ok] of Object.entries(policyChecks)) {
+    console.log(`- \`${k}\`: ${ok ? "PASS" : "FAIL"}`);
+  }
+
   console.log(
-    `\nFull Gate Summary (${CASES.length} cases across 9 languages & 6 lockfile ecosystems):\n` +
+    `\nFull Gate Summary (${CASES.length} cases across 12 languages & 7 lockfile ecosystems):\n` +
       `- Valid reports false-reject rate : ${fullValidFp}/${validCases.length} (${((fullValidFp / validCases.length) * 100).toFixed(1)}%)\n` +
       `- Full gate slop recall           : ${fullSlopTp}/${slopCases.length} (${((fullSlopTp / slopCases.length) * 100).toFixed(1)}%)\n` +
       `- Cases with scope/reachability warnings: ${warningCases}/${CASES.length}`,
@@ -415,6 +526,8 @@ try {
   if (jsonOutPath) {
     const payload = {
       suite_size: CASES.length,
+      languages_covered: 12,
+      lockfile_ecosystems_covered: 7,
       valid_total: validCases.length,
       valid_false_rejects: fullValidFp,
       slop_total: slopCases.length,
@@ -422,6 +535,7 @@ try {
       warning_cases: warningCases,
       progressive: progressiveResults,
       leave_one_out: looResults,
+      policy_and_batch_checks: policyChecks,
       cases: perCase.map(({ c, res, hitFactors }) => ({
         id: c.id,
         label: c.label,
@@ -437,7 +551,7 @@ try {
     console.log(`\nWrote JSON results to ${jsonOutPath}`);
   }
 
-  if (fullValidFp > 0 || fullSlopTp < slopCases.length) {
+  if (fullValidFp > 0 || fullSlopTp < slopCases.length || Object.values(policyChecks).some((v) => !v)) {
     process.exitCode = 1;
   }
 } finally {

@@ -3,6 +3,18 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.6.0] - 2027-01-01
+
+### Added
+- **Kotlin symbol adapter** (`src/languages/kotlin.ts`): supports `.kt`/`.kts` classes, data/sealed/enum classes, objects, interfaces, `fun`/`suspend fun`, companion objects, and annotations, contributed by `@uniplanck` (`#33`, closes `#22`).
+- **Shell / Bash symbol adapter** (`src/languages/shell.ts`): supports `.sh`/`.bash` `function name {`, `function name() {`, POSIX `name() {`, and next-line-brace `name()\n{`, skipping comments and heredoc bodies, contributed by `@SaltGardenia` (`#44`, closes `#39`).
+- **Swift symbol adapter** (`src/languages/swift.ts`): supports `.swift` classes, structs, actors, enums, protocols, extensions, and functions/methods while skipping nested block comments, raw/multiline/interpolated strings, and extended regex literals, contributed by `@Beehtrix` (`#42`, closes `#23`).
+- **CI cookbook** (`docs/ci-cookbook.md`): copy-paste recipes for Issue Forms + VulnGate Action, `.vulngate.json` policy, and scheduled batch triage, contributed by `@hamim7xa-eng` (`#45`, closes `#41`); updated pinned snippets to `v0.6.0`.
+- **36-case full-coverage ablation benchmark** (`benchmark/run-benchmark.ts`, `benchmark/results.json`): expands evaluation from 9 languages / 6 lockfiles to **all 12 supported languages & 7 lockfile ecosystems** (`0/18` valid false rejects, `1/18 → 18/18` slop recall, strictly positive LOO marginal value on every factor) plus **6/6** `.vulngate.json` policy & batch digest checks.
+
+### Fixed
+- **ShellAdapter false-heredoc & Allman braces** (`src/languages/shell.ts`): stripped quotes, inline `#` comments, and `$(( ... ))` arithmetic expansions (while preserving unquoted heredoc redirections including `<<-'SQL'`) so bit-shifts like `$((1 << shift_by))` and quoted `"cmd << EOF"` no longer swallow subsequent functions; added next-line-brace `name()\n{` support and ignored `<<<` here-strings.
+
 ## [0.5.0] - 2027-01-01
 
 ### Added

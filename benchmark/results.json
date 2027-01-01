@@ -1,65 +1,67 @@
 {
-  "suite_size": 28,
-  "valid_total": 14,
+  "suite_size": 36,
+  "languages_covered": 12,
+  "lockfile_ecosystems_covered": 7,
+  "valid_total": 18,
   "valid_false_rejects": 0,
-  "slop_total": 14,
-  "slop_detected": 14,
-  "warning_cases": 16,
+  "slop_total": 18,
+  "slop_detected": 18,
+  "warning_cases": 19,
   "progressive": [
     {
       "config": "A0: Path Exists Only",
       "valid_fp": 0,
-      "valid_total": 14,
+      "valid_total": 18,
       "slop_tp": 1,
-      "slop_total": 14,
-      "slop_recall": 0.0714
+      "slop_total": 18,
+      "slop_recall": 0.0556
     },
     {
       "config": "A1: + Line Bounds",
       "valid_fp": 0,
-      "valid_total": 14,
+      "valid_total": 18,
       "slop_tp": 3,
-      "slop_total": 14,
-      "slop_recall": 0.2143
+      "slop_total": 18,
+      "slop_recall": 0.1667
     },
     {
       "config": "A2: + Multi-Lang AST Symbols",
       "valid_fp": 0,
-      "valid_total": 14,
-      "slop_tp": 6,
-      "slop_total": 14,
-      "slop_recall": 0.4286
+      "valid_total": 18,
+      "slop_tp": 9,
+      "slop_total": 18,
+      "slop_recall": 0.5
     },
     {
       "config": "A3: + Token-Overlap Snippets",
       "valid_fp": 0,
-      "valid_total": 14,
-      "slop_tp": 7,
-      "slop_total": 14,
-      "slop_recall": 0.5
+      "valid_total": 18,
+      "slop_tp": 10,
+      "slop_total": 18,
+      "slop_recall": 0.5556
     },
     {
       "config": "A4: + Fabricated-Call Verifier",
       "valid_fp": 0,
-      "valid_total": 14,
-      "slop_tp": 9,
-      "slop_total": 14,
-      "slop_recall": 0.6429
+      "valid_total": 18,
+      "slop_tp": 12,
+      "slop_total": 18,
+      "slop_recall": 0.6667
     },
     {
       "config": "A5: + Lockfiles (Full Gate)",
       "valid_fp": 0,
-      "valid_total": 14,
-      "slop_tp": 14,
-      "slop_total": 14,
+      "valid_total": 18,
+      "slop_tp": 18,
+      "slop_total": 18,
       "slop_recall": 1
     }
   ],
   "leave_one_out": [
     {
       "removed": "path",
-      "slop_tp": 13,
-      "slop_total": 14,
+      "slop_tp": 17,
+      "slop_total": 18,
       "missed_count": 1,
       "missed_cases": [
         "slop-only-nonexistent-path"
@@ -67,8 +69,8 @@
     },
     {
       "removed": "line_bounds",
-      "slop_tp": 13,
-      "slop_total": 14,
+      "slop_tp": 17,
+      "slop_total": 18,
       "missed_count": 1,
       "missed_cases": [
         "slop-only-oob-line"
@@ -76,19 +78,22 @@
     },
     {
       "removed": "ast_symbol",
-      "slop_tp": 11,
-      "slop_total": 14,
-      "missed_count": 3,
+      "slop_tp": 12,
+      "slop_total": 18,
+      "missed_count": 6,
       "missed_cases": [
         "slop-only-hallucinated-symbol",
         "slop-c-hallucinated-symbol",
-        "slop-ruby-hash-hallucinated"
+        "slop-ruby-hash-hallucinated",
+        "slop-kotlin-hallucinated-method",
+        "slop-shell-hallucinated-func",
+        "slop-swift-hallucinated-method"
       ]
     },
     {
       "removed": "snippet_overlap",
-      "slop_tp": 13,
-      "slop_total": 14,
+      "slop_tp": 17,
+      "slop_total": 18,
       "missed_count": 1,
       "missed_cases": [
         "slop-fabricated-snippet"
@@ -96,8 +101,8 @@
     },
     {
       "removed": "fabricated_calls",
-      "slop_tp": 12,
-      "slop_total": 14,
+      "slop_tp": 16,
+      "slop_total": 18,
       "missed_count": 2,
       "missed_cases": [
         "slop-c-fabricated-body",
@@ -106,18 +111,27 @@
     },
     {
       "removed": "dependency",
-      "slop_tp": 9,
-      "slop_total": 14,
-      "missed_count": 5,
+      "slop_tp": 12,
+      "slop_total": 18,
+      "missed_count": 6,
       "missed_cases": [
         "slop-test-fixture-only",
         "slop-java-log4shell-stale-version",
         "slop-rust-wrong-crate-version",
         "slop-php-stale-composer-version",
-        "slop-ruby-stale-gem-version"
+        "slop-ruby-stale-gem-version",
+        "slop-yarn-stale-version"
       ]
     }
   ],
+  "policy_and_batch_checks": {
+    "ignore_paths_drops_file_and_scope": true,
+    "ignore_symbols_drops_legacy": true,
+    "ignore_dependencies_drops_pkg": true,
+    "extra_out_of_scope_warns": true,
+    "batch_digest_counts_repeated_claim": true,
+    "shell_allman_verified_in_batch": true
+  },
   "cases": [
     {
       "id": "valid-ts-grounded",
@@ -243,6 +257,42 @@
       "verified": 3,
       "contradicted": 0,
       "warnings": 1,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-kotlin-suspend-companion",
+      "label": "valid",
+      "ecosystem": "Kotlin",
+      "verified": 3,
+      "contradicted": 0,
+      "warnings": 1,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-shell-bitshift-allman",
+      "label": "valid",
+      "ecosystem": "Shell/Bash",
+      "verified": 3,
+      "contradicted": 0,
+      "warnings": 2,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-swift-actor-extension",
+      "label": "valid",
+      "ecosystem": "Swift",
+      "verified": 3,
+      "contradicted": 0,
+      "warnings": 2,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-yarn-berry-scoped",
+      "label": "valid",
+      "ecosystem": "TS/Yarn-Berry",
+      "verified": 4,
+      "contradicted": 0,
+      "warnings": 0,
       "factors_hit": []
     },
     {
@@ -399,6 +449,50 @@
       "warnings": 0,
       "factors_hit": [
         "ast_symbol"
+      ]
+    },
+    {
+      "id": "slop-kotlin-hallucinated-method",
+      "label": "slop",
+      "ecosystem": "Kotlin",
+      "verified": 1,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "ast_symbol"
+      ]
+    },
+    {
+      "id": "slop-shell-hallucinated-func",
+      "label": "slop",
+      "ecosystem": "Shell/Bash",
+      "verified": 1,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "ast_symbol"
+      ]
+    },
+    {
+      "id": "slop-swift-hallucinated-method",
+      "label": "slop",
+      "ecosystem": "Swift",
+      "verified": 1,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "ast_symbol"
+      ]
+    },
+    {
+      "id": "slop-yarn-stale-version",
+      "label": "slop",
+      "ecosystem": "TS/Yarn-Berry",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 0,
+      "factors_hit": [
+        "dependency"
       ]
     }
   ]

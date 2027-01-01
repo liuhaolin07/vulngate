@@ -1,6 +1,6 @@
 {
   "name": "vulngate",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Deterministic fact-checking gate for incoming vulnerability reports and security advisories — stop AI slop before it wastes maintainer time, zero LLM required.",
   "type": "module",
   "main": "dist/index.js",

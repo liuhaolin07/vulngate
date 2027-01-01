@@ -61,4 +61,28 @@ install() { echo "install"; }
     expect(adapter.extractSymbols("", "empty.sh")).toEqual([]);
     expect(adapter.extractSymbols("ls()\nfoo a b\n", "x.bash")).toEqual([]);
   });
+
+  it("ignores arithmetic bit-shifts, quoted << EOF, and here-strings, and supports next-line braces", () => {
+    const script = `#!/usr/bin/env bash
+encode_mask() {
+  local shift_by=3
+  local mask=$((1 << shift_by))
+  echo "Use cmd << EOF to pass stdin"
+  grep foo <<< "bar"
+  echo "$mask"
+}
+deploy_service()
+{
+  echo "deploying"
+}
+function cleanup_tmp() {
+  rm -rf /tmp/demo
+}
+`;
+    expect(adapter.extractSymbols(script, "scripts/deploy.sh").map((s) => s.name)).toEqual([
+      "encode_mask",
+      "deploy_service",
+      "cleanup_tmp",
+    ]);
+  });
 });
