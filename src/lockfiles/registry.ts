@@ -5,6 +5,7 @@ import { ComposerLockfileAdapter } from "./composer.js";
 import { JvmLockfileAdapter } from "./maven-gradle.js";
 import { NpmLockfileAdapter } from "./npm.js";
 import { PythonLockfileAdapter } from "./python.js";
+import { RubyLockfileAdapter } from "./ruby.js";
 
 export class LockfileRegistry {
   private readonly adapters: LockfileAdapter[] = [];
@@ -30,5 +31,6 @@ export function createDefaultLockfileRegistry(): LockfileRegistry {
   reg.register(new CargoGoModLockfileAdapter());
   reg.register(new JvmLockfileAdapter());
   reg.register(new ComposerLockfileAdapter());
+  reg.register(new RubyLockfileAdapter());
   return reg;
 }
