@@ -32,11 +32,15 @@ const PY_STACK_RE = /File\s+"([^"\r\n]+\.py)",\s+line\s+(\d+),\s+in\s+([A-Za-z_]
 
 // Backticked calls including arguments: `validator('json')`, `extractArchiveSafe(a, b)`, `stream.onAbort()`, `AuthService::verifyToken()`
 const BACKTICK_CALL_RE =
-  /`([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]*)?)\([^)\r\n]{0,60}\)`/g;
+  /`([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|::|#)[A-Za-z_][A-Za-z0-9_]*[?!]?){0,3})\([^)\r\n]{0,60}\)`/g;
+
+// Unmistakably code-qualified backticked symbols common in real GHSAs (Ruby `Rack::Directory#get`, PHP `GuzzleHttp\Client`).
+const QUALIFIED_BACKTICK_SYM_RE =
+  /`([A-Za-z_][A-Za-z0-9_]*(?:(?:::|\\)[A-Za-z_][A-Za-z0-9_]*)+(?:#[A-Za-z_][A-Za-z0-9_]*[?!]?)?|[A-Z][A-Za-z0-9_]*#[A-Za-z_][A-Za-z0-9_]*[?!]?)`/g;
 
 // Prose keyword + backticked symbol OR unmistakably code-shaped identifier (camelCase/snake_case/dotted/::/parens).
 const PROSE_BACKTICK_SYM_RE =
-  /\b(?:function|method|handler|class|endpoint|symbol|helper)\s+`([A-Za-z_][A-Za-z0-9_]{2,}(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]{2,})?)(?:\([^)\r\n]{0,40}\))?`/gi;
+  /\b(?:function|method|handler|class|endpoint|symbol|helper)\s+`([A-Za-z_][A-Za-z0-9_]{2,}(?:(?:\.|::|#|\\)[A-Za-z_][A-Za-z0-9_]{2,}[?!]?){0,3})(?:\([^)\r\n]{0,40}\))?`/gi;
 const PROSE_CODE_SHAPE_SYM_RE =
   /\b(?:function|method|handler|class|endpoint|symbol)\s+([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]*)?\(\)|[a-z][a-z0-9]*_[a-z0-9_]+|[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*|[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*)\b/g;
 
@@ -294,7 +298,7 @@ function isIgnoredSymbol(sym: string): boolean {
     const owner = parts[0]!.toLowerCase();
     const member = parts[parts.length - 1]!.toLowerCase();
     if (BUILTIN_OWNER_PREFIXES.has(owner)) return true;
-    if (STDLIB_DOTTED_METHODS.has(member)) return true;
+    if (parts.length === 2 && STDLIB_DOTTED_METHODS.has(member)) return true;
   }
   return false;
 }
@@ -340,7 +344,7 @@ export function extractClaimsFromMarkdown(markdown: string): ExtractedClaims {
   };
 
   const addSymbol = (raw: string): void => {
-    const cleaned = raw.replace(/\(\)$/, "").replace(/::/g, ".").trim();
+    const cleaned = raw.replace(/\(\)$/, "").replace(/::|#|\\/g, ".").trim();
     if (!isIgnoredSymbol(cleaned)) {
       symbols.add(cleaned);
     }
@@ -466,6 +470,7 @@ export function extractClaimsFromMarkdown(markdown: string): ExtractedClaims {
 
   // 5. Symbol claims
   for (const m of prose.matchAll(BACKTICK_CALL_RE)) addSymbol(m[1]!);
+  for (const m of prose.matchAll(QUALIFIED_BACKTICK_SYM_RE)) addSymbol(m[1]!);
   for (const m of prose.matchAll(PROSE_BACKTICK_SYM_RE)) addSymbol(m[1]!);
   for (const m of prose.matchAll(PROSE_CODE_SHAPE_SYM_RE)) addSymbol(m[1]!);
 

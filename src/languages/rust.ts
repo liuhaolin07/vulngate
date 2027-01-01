@@ -2,7 +2,8 @@ import type { LanguageAdapter, SymbolInfo } from "../types.js";
 
 const RUST_FN_RE = /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?(?:const\s+)?(?:extern\s+"[^"]+"\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:<[^>]*>)?\s*\(/;
 const RUST_TYPE_RE = /^\s*(?:pub(?:\([^)]*\))?\s+)?(struct|enum|trait)\s+([A-Za-z_][A-Za-z0-9_]*)\b/;
-const RUST_IMPL_RE = /^\s*(?:unsafe\s+)?impl(?:<[^>]*>)?\s+(?:[A-Za-z0-9_:<>]+\s+for\s+)?([A-Za-z_][A-Za-z0-9_]*)/;
+const RUST_IMPL_RE =
+  /^\s*(?:unsafe\s+)?impl(?:<[^>]*>)?\s+(?:.+?\s+for\s+)?(?:[A-Za-z0-9_]+::)*([A-Za-z_][A-Za-z0-9_]*)\s*(?:<|\{|where\b|$)/;
 
 export class RustAdapter implements LanguageAdapter {
   readonly name = "rust";

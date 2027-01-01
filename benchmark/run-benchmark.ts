@@ -205,6 +205,12 @@ const CASES: BenchmarkCase[] = [
     ecosystem: "Java/pkg-priv",
     markdown: "In `java/ZipExtractor.java:5`, `ZipExtractor.normalizeEntry()` trims untrusted entry names.",
   },
+  {
+    id: "valid-ruby-hash-method",
+    label: "valid",
+    ecosystem: "Ruby/RDoc",
+    markdown: "In `rb/directory.rb:3`, `App::Directory#safe_path?` checks traversal under `rack@3.1.24`.",
+  },
 
   // --- 13 AI-SLOP REPORTS targeting individual factual dimensions (must detect >= 1 contradiction) ---
   {
@@ -289,6 +295,12 @@ const CASES: BenchmarkCase[] = [
     label: "slop",
     ecosystem: "Ruby/Gemfile",
     markdown: "In `rb/directory.rb:3`, `Directory.safe_path?()` is vulnerable on `rack@2.0.1`.",
+  },
+  {
+    id: "slop-ruby-hash-hallucinated",
+    label: "slop",
+    ecosystem: "Ruby/RDoc",
+    markdown: "In `rb/directory.rb:3`, `App::Directory#unsafe_eval_path` executes shell input.",
   },
 ];
 

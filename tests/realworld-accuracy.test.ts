@@ -185,4 +185,28 @@ public class Outer {
     const res = verifyWithIndex(fakeIndex, "Calls `Headers.BypassUnsafe()` and `File.expand_path()`.");
     expect(res.results.filter((r) => r.status === "contradicted").map((r) => r.claim)).toEqual(["Headers.BypassUnsafe"]);
   });
+
+  it("extracts Ruby Class#method and PHP Namespace\\Class notation from real GHSAs", () => {
+    const claims = extractClaimsFromMarkdown(
+      "`Rack::Directory#get` delegates to `GuzzleHttp\\Client` and rejects `Rack::Multipart::Parser#fake_helper`.",
+    );
+    expect(claims.symbols).toContain("Rack.Directory.get");
+    expect(claims.symbols).toContain("GuzzleHttp.Client");
+    expect(claims.symbols).toContain("Rack.Multipart.Parser.fake_helper");
+  });
+
+  it("resolves Rust impl<'a> Trait for crate::sub::Type correctly", async () => {
+    const { RustAdapter } = await import("../src/index.js");
+    const adapter = new RustAdapter();
+    const rs = `
+pub struct ArchiveGuard;
+impl<'a> Guard<'a> for crate::sub::ArchiveGuard<'a> {
+    pub fn check_path(&self) -> bool {
+        true
+    }
+}
+`;
+    const syms = adapter.extractSymbols(rs, "src/guard.rs");
+    expect(syms.find((s) => s.name === "check_path")?.qualifiedName).toBe("ArchiveGuard.check_path");
+  });
 });

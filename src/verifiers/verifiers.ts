@@ -130,13 +130,18 @@ export function verifySymbols(claims: ExtractedClaims, index: RepoIndex): ClaimR
   const allSymbolNames = [...index.symbolsByName.keys()];
 
   for (const sym of claims.symbols) {
+    const parts = sym.split(".");
     const directHits = index.symbolsByName.get(sym) ?? [];
-    const bareName = sym.includes(".") ? sym.split(".").pop()! : sym;
-    const bareHits = bareName !== sym ? (index.symbolsByName.get(bareName) ?? []) : [];
-    const hits = directHits.length > 0 ? directHits : bareHits;
+    const tailTwo = parts.length >= 3 ? parts.slice(-2).join(".") : null;
+    const tailTwoHits = tailTwo ? (index.symbolsByName.get(tailTwo) ?? []) : [];
+    const bareName = parts[parts.length - 1]!;
+    const GENERIC_LEAVES = new Set(["get", "set", "new", "run", "call", "init", "read", "write", "open", "close", "parse", "match", "check", "start", "stop", "send"]);
+    const allowBareFallback = parts.length === 1 || parts.length === 2 || !GENERIC_LEAVES.has(bareName.toLowerCase());
+    const bareHits = bareName !== sym && allowBareFallback ? (index.symbolsByName.get(bareName) ?? []) : [];
+    const hits = directHits.length > 0 ? directHits : tailTwoHits.length > 0 ? tailTwoHits : bareHits;
 
     if (hits.length === 0 && isAmbiguousBuiltinOwner(sym)) {
-      const owner = sym.split(".")[0]!;
+      const owner = parts[0]!;
       if (!index.symbolsByName.has(owner)) {
         // Stdlib/Web API call (e.g. `headers.get`, `File.expand_path`) on an owner type not defined in this repo.
         continue;

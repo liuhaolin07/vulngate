@@ -1,65 +1,65 @@
 {
-  "suite_size": 26,
-  "valid_total": 13,
+  "suite_size": 28,
+  "valid_total": 14,
   "valid_false_rejects": 0,
-  "slop_total": 13,
-  "slop_detected": 13,
-  "warning_cases": 13,
+  "slop_total": 14,
+  "slop_detected": 14,
+  "warning_cases": 16,
   "progressive": [
     {
       "config": "A0: Path Exists Only",
       "valid_fp": 0,
-      "valid_total": 13,
+      "valid_total": 14,
       "slop_tp": 1,
-      "slop_total": 13,
-      "slop_recall": 0.0769
+      "slop_total": 14,
+      "slop_recall": 0.0714
     },
     {
       "config": "A1: + Line Bounds",
       "valid_fp": 0,
-      "valid_total": 13,
+      "valid_total": 14,
       "slop_tp": 3,
-      "slop_total": 13,
-      "slop_recall": 0.2308
+      "slop_total": 14,
+      "slop_recall": 0.2143
     },
     {
       "config": "A2: + Multi-Lang AST Symbols",
       "valid_fp": 0,
-      "valid_total": 13,
-      "slop_tp": 5,
-      "slop_total": 13,
-      "slop_recall": 0.3846
+      "valid_total": 14,
+      "slop_tp": 6,
+      "slop_total": 14,
+      "slop_recall": 0.4286
     },
     {
       "config": "A3: + Token-Overlap Snippets",
       "valid_fp": 0,
-      "valid_total": 13,
-      "slop_tp": 6,
-      "slop_total": 13,
-      "slop_recall": 0.4615
+      "valid_total": 14,
+      "slop_tp": 7,
+      "slop_total": 14,
+      "slop_recall": 0.5
     },
     {
       "config": "A4: + Fabricated-Call Verifier",
       "valid_fp": 0,
-      "valid_total": 13,
-      "slop_tp": 8,
-      "slop_total": 13,
-      "slop_recall": 0.6154
+      "valid_total": 14,
+      "slop_tp": 9,
+      "slop_total": 14,
+      "slop_recall": 0.6429
     },
     {
       "config": "A5: + Lockfiles (Full Gate)",
       "valid_fp": 0,
-      "valid_total": 13,
-      "slop_tp": 13,
-      "slop_total": 13,
+      "valid_total": 14,
+      "slop_tp": 14,
+      "slop_total": 14,
       "slop_recall": 1
     }
   ],
   "leave_one_out": [
     {
       "removed": "path",
-      "slop_tp": 12,
-      "slop_total": 13,
+      "slop_tp": 13,
+      "slop_total": 14,
       "missed_count": 1,
       "missed_cases": [
         "slop-only-nonexistent-path"
@@ -67,8 +67,8 @@
     },
     {
       "removed": "line_bounds",
-      "slop_tp": 12,
-      "slop_total": 13,
+      "slop_tp": 13,
+      "slop_total": 14,
       "missed_count": 1,
       "missed_cases": [
         "slop-only-oob-line"
@@ -77,17 +77,18 @@
     {
       "removed": "ast_symbol",
       "slop_tp": 11,
-      "slop_total": 13,
-      "missed_count": 2,
+      "slop_total": 14,
+      "missed_count": 3,
       "missed_cases": [
         "slop-only-hallucinated-symbol",
-        "slop-c-hallucinated-symbol"
+        "slop-c-hallucinated-symbol",
+        "slop-ruby-hash-hallucinated"
       ]
     },
     {
       "removed": "snippet_overlap",
-      "slop_tp": 12,
-      "slop_total": 13,
+      "slop_tp": 13,
+      "slop_total": 14,
       "missed_count": 1,
       "missed_cases": [
         "slop-fabricated-snippet"
@@ -95,8 +96,8 @@
     },
     {
       "removed": "fabricated_calls",
-      "slop_tp": 11,
-      "slop_total": 13,
+      "slop_tp": 12,
+      "slop_total": 14,
       "missed_count": 2,
       "missed_cases": [
         "slop-c-fabricated-body",
@@ -105,8 +106,8 @@
     },
     {
       "removed": "dependency",
-      "slop_tp": 8,
-      "slop_total": 13,
+      "slop_tp": 9,
+      "slop_total": 14,
       "missed_count": 5,
       "missed_cases": [
         "slop-test-fixture-only",
@@ -212,9 +213,9 @@
       "id": "valid-ruby-gemfile-stdlib",
       "label": "valid",
       "ecosystem": "Ruby/Gemfile",
-      "verified": 2,
+      "verified": 3,
       "contradicted": 0,
-      "warnings": 0,
+      "warnings": 1,
       "factors_hit": []
     },
     {
@@ -231,6 +232,15 @@
       "label": "valid",
       "ecosystem": "Java/pkg-priv",
       "verified": 2,
+      "contradicted": 0,
+      "warnings": 1,
+      "factors_hit": []
+    },
+    {
+      "id": "valid-ruby-hash-method",
+      "label": "valid",
+      "ecosystem": "Ruby/RDoc",
+      "verified": 3,
       "contradicted": 0,
       "warnings": 1,
       "factors_hit": []
@@ -373,11 +383,22 @@
       "id": "slop-ruby-stale-gem-version",
       "label": "slop",
       "ecosystem": "Ruby/Gemfile",
+      "verified": 2,
+      "contradicted": 1,
+      "warnings": 1,
+      "factors_hit": [
+        "dependency"
+      ]
+    },
+    {
+      "id": "slop-ruby-hash-hallucinated",
+      "label": "slop",
+      "ecosystem": "Ruby/RDoc",
       "verified": 1,
       "contradicted": 1,
       "warnings": 0,
       "factors_hit": [
-        "dependency"
+        "ast_symbol"
       ]
     }
   ]

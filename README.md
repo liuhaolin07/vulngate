@@ -120,11 +120,11 @@ Re-running on issue edits or re-labels updates the existing `<!-- vulngate-fact-
 
 ## Empirical Evaluation (Reproducible Ablation Benchmark)
 
-Run `npm run bench` to reproduce the **26-case** multi-language progressive & leave-one-out ablation benchmark across **all 9 languages & 6 lockfile ecosystems** (see [`benchmark/README.md`](benchmark/README.md)):
+Run `npm run bench` to reproduce the **28-case** multi-language progressive & leave-one-out ablation benchmark across **all 9 languages & 6 lockfile ecosystems** (see [`benchmark/README.md`](benchmark/README.md)):
 
 | Suite | Scope | Valid False-Reject Rate | Naive Path-Only Recall | VulnGate Full Recall | Notes |
 | --- | --- | ---: | ---: | ---: | --- |
-| **26-case progressive & LOO ablation (`npm run bench`)** | TS/JS, Python, Go, Rust, Java, C/C++, PHP, Ruby, C# + npm/PyPI/Cargo/go.mod/Maven/Composer/Gemfile.lock | **0/13 (0.0%)** | 1/13 (7.7%) | **13/13 (100.0%)** | Every factor carries positive LOO marginal value (`-path`: 1, `-line_bounds`: 1, `-ast_symbol`: 2, `-snippet_overlap`: 1, `-fabricated_calls`: 2, `-dependency`: 5) |
+| **28-case progressive & LOO ablation (`npm run bench`)** | TS/JS, Python, Go, Rust, Java, C/C++, PHP, Ruby, C# + npm/PyPI/Cargo/go.mod/Maven/Composer/Gemfile.lock | **0/14 (0.0%)** | 1/14 (7.1%) | **14/14 (100.0%)** | Every factor carries positive LOO marginal value (`-path`: 1, `-line_bounds`: 1, `-ast_symbol`: 3, `-snippet_overlap`: 1, `-fabricated_calls`: 2, `-dependency`: 5) |
 | Real published `honojs/hono` Security Advisories (`GHSA-fp85-3h2p-83r3`, `GHSA-mw99-gmf7-9h45`, `GHSA-4g8q-x826-x59j`) | Live `honojs/hono` checkout | **0 false contradictions** | — | N/A | Accurately verifies `validator`, `streamSSE`, `stream`, `stream.onAbort` with 0 English-prose symbol noise |
 | Real large repository indexing (`antgroup/YASA-Engine`) | 1,225 files · 6,071 AST symbols · 1,064 deps | 0 false rejects | — | Verified | Full cold AST + lockfile index completes in ~7.1s locally |
 
