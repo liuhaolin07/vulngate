@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **36-case full-coverage ablation benchmark** (`benchmark/run-benchmark.ts`, `benchmark/results.json`): expands evaluation from 9 languages / 6 lockfiles to **all 12 supported languages & 7 lockfile ecosystems** (`0/18` valid false rejects, `1/18 → 18/18` slop recall, strictly positive LOO marginal value on every factor) plus **6/6** `.vulngate.json` policy & batch digest checks.
 
 ### Fixed
+- **SwiftAdapter regex, line-number, and nested-scope edge cases** (`src/languages/swift.ts`, `tests/swift-adapter.test.ts`): preserved physical newlines after trailing backslash escapes, skipped `#` line comments inside multiline extended regex literals, recognized `(?#` comments only outside character classes, handled bare-slash regex literals, parsed same-line member declarations (`struct Parser { func check() {} }`) in source order, and kept local functions inside method bodies out of enclosing type namespaces — follow-up fixes by `@Beehtrix` (`3221042`).
 - **ShellAdapter false-heredoc & Allman braces** (`src/languages/shell.ts`): stripped quotes, inline `#` comments, and `$(( ... ))` arithmetic expansions (while preserving unquoted heredoc redirections including `<<-'SQL'`) so bit-shifts like `$((1 << shift_by))` and quoted `"cmd << EOF"` no longer swallow subsequent functions; added next-line-brace `name()\n{` support and ignored `<<<` here-strings.
 
 ## [0.5.0] - 2027-01-01
