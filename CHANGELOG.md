@@ -3,6 +3,13 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.4.0] - 2027-01-01
+
+### Added
+- **Zero-dependency stdio MCP server** (`src/mcp.ts`, `vulngate mcp [--allow-root <dir>]`): exposes `vulngate_verify_report` and `vulngate_verify_file` over JSON-RPC 2.0 (`protocolVersion: 2024-11-05`) with optional `--allow-root` directory sandboxing (`#26`).
+- **Ruby `Gemfile.lock` dependency adapter** (`src/lockfiles/ruby.ts`): parses exact 4-space pinned entries under `GEM` → `specs:` (including platform-qualified versions), deduplicates multi-block locks, ignores 6-space sub-dependencies & non-`GEM` sections, and handles CRLF safely, contributed by `@alessiocapelli9-max` (`#25`, closes `#20`).
+- **Single-pass batch triage mode** (`src/batch.ts`, `vulngate batch`): exports `verifyWithIndex()` in `src/engine.ts`, indexes a repository once for an entire directory of reports, ranks highest-contradiction reports first, adds `--fail-on-ratio <0-1>`, and exports combined SARIF 2.1.0 with deduplicated `rules` (`#27`).
+
 ## [0.3.0] - 2027-01-01
 
 ### Added
