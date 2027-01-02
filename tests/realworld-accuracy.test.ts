@@ -130,7 +130,7 @@ public class Outer {
     );
     expect(deps).toEqual([
       { name: "express", version: "5.3.0", sourceFile: "package.json", ecosystem: "npm" },
-      { name: "qs", version: "6.14.0", sourceFile: "package.json", ecosystem: "npm" },
+      { name: "qs", version: "^6.14.0", sourceFile: "package.json", ecosystem: "npm" },
     ]);
   });
 

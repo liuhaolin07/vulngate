@@ -109,7 +109,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: liuhaolin07/vulngate@v0.8.1
+      - uses: liuhaolin07/vulngate@v0.8.2
         with:
           comment-on-issue: "true"
 ```

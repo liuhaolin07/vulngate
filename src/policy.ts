@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { ClaimResult, VerificationReport, VerificationSummary } from "./types.js";
+import type { ClaimResult, VerificationReport } from "./types.js";
+import { summarizeVerificationResults } from "./verifiers/verifiers.js";
 
 export interface VulnGatePolicy {
   failOnRatio?: number;
@@ -53,40 +54,6 @@ export function discoverPolicy(repoPath: string): VulnGatePolicy | undefined {
   return undefined;
 }
 
-function recomputeSummary(results: ClaimResult[]): VerificationSummary {
-  let verified = 0;
-  let contradicted = 0;
-  let warnings = 0;
-  let unverified = 0;
-
-  for (const r of results) {
-    if (r.status === "verified") verified++;
-    else if (r.status === "contradicted") contradicted++;
-    else if (r.status === "warning") warnings++;
-    else unverified++;
-  }
-  const factChecked = verified + contradicted;
-  const contradictionRatio = factChecked > 0 ? Number((contradicted / factChecked).toFixed(3)) : 0;
-
-  let triageHint: VerificationSummary["triageHint"] = "looks_grounded";
-  if (results.length === 0) triageHint = "no_checkable_claims";
-  else if (contradicted >= 2 || (factChecked >= 2 && contradictionRatio >= 0.5)) {
-    triageHint = "high_contradiction_rate";
-  } else if (contradicted >= 1 || warnings >= 1) {
-    triageHint = "needs_clarification";
-  }
-
-  return {
-    totalClaims: results.length,
-    verified,
-    contradicted,
-    warnings,
-    unverified,
-    contradictionRatio,
-    triageHint,
-  };
-}
-
 /**
  * Apply declarative policy suppressions and extra out-of-scope rules to a verification report.
  */
@@ -106,7 +73,8 @@ export function applyPolicyToReport(report: VerificationReport, policy: VulnGate
       continue;
     }
     if (r.dimension === "dependency_version") {
-      const depName = r.claim.split("@")[0]?.toLowerCase() ?? "";
+      const atIdx = r.claim.lastIndexOf("@");
+      const depName = (atIdx > 0 ? r.claim.slice(0, atIdx) : r.claim).toLowerCase();
       if (ignoreDeps.has(depName)) continue;
     }
     filtered.push(r);
@@ -130,6 +98,6 @@ export function applyPolicyToReport(report: VerificationReport, policy: VulnGate
   return {
     ...report,
     results: filtered,
-    summary: recomputeSummary(filtered),
+    summary: summarizeVerificationResults(filtered),
   };
 }

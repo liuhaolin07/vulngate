@@ -5,6 +5,7 @@ import type {
   ExtractedClaims,
   LockfileDependency,
   SymbolInfo,
+  VerificationSummary,
 } from "../types.js";
 import { isAmbiguousBuiltinOwner } from "../extractor/markdown-extractor.js";
 import {
@@ -149,18 +150,50 @@ export function verifySymbols(claims: ExtractedClaims, index: RepoIndex): ClaimR
     }
 
     if (hits.length > 0) {
-      const first = hits[0]!;
-      results.push({
-        dimension: "ast_symbol",
-        status: "verified",
-        claim: sym,
-        message: `Symbol \`${sym}\` exists (${first.kind} at \`${first.filePath}:${first.startLine}\`${
-          hits.length > 1 ? ` + ${hits.length - 1} more` : ""
-        }).`,
-        evidence: {
-          locations: hits.slice(0, 5).map((h) => `${h.filePath}:${h.startLine}`),
-        },
-      });
+      // Cross-check file <-> symbol relationship when the report references concrete repository source file(s).
+      const claimedCodeFiles: string[] = [];
+      for (const cp of claims.filePaths) {
+        const resolved = resolvePathInIndex(cp, index);
+        if (resolved && index.fileContents.has(resolved)) claimedCodeFiles.push(resolved);
+      }
+      const inClaimedFile = claimedCodeFiles.length > 0
+        ? hits.filter((h) => claimedCodeFiles.includes(h.filePath))
+        : hits;
+      const referencedInClaimedFile =
+        claimedCodeFiles.length > 0 && inClaimedFile.length === 0
+          ? claimedCodeFiles.some((f) => {
+              const content = index.fileContents.get(f) ?? "";
+              return new RegExp(`\\b${bareName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(content);
+            })
+          : true;
+
+      if (claimedCodeFiles.length > 0 && inClaimedFile.length === 0 && !referencedInClaimedFile) {
+        const first = hits[0]!;
+        results.push({
+          dimension: "ast_symbol",
+          status: "contradicted",
+          claim: sym,
+          message: `Symbol \`${sym}\` exists at \`${first.filePath}:${first.startLine}\`, not in claimed file(s): ${claimedCodeFiles.map((f) => `\`${f}\``).join(", ")}.`,
+          evidence: {
+            actualLocations: hits.slice(0, 5).map((h) => `${h.filePath}:${h.startLine}`),
+            claimedFiles: claimedCodeFiles,
+            mismatch: "file_symbol_mismatch",
+          },
+        });
+      } else {
+        const first = inClaimedFile[0] ?? hits[0]!;
+        results.push({
+          dimension: "ast_symbol",
+          status: "verified",
+          claim: sym,
+          message: `Symbol \`${sym}\` exists (${first.kind} at \`${first.filePath}:${first.startLine}\`${
+            hits.length > 1 ? ` + ${hits.length - 1} more` : ""
+          }).`,
+          evidence: {
+            locations: (inClaimedFile.length > 0 ? inClaimedFile : hits).slice(0, 5).map((h) => `${h.filePath}:${h.startLine}`),
+          },
+        });
+      }
     } else {
       const nearest = closestMatches(sym, allSymbolNames, 3);
       results.push({
@@ -306,6 +339,96 @@ export function verifySnippets(claims: ExtractedClaims, index: RepoIndex): Claim
   return results;
 }
 
+function parseSemver(v: string): [number, number, number] | null {
+  const m = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/.exec(v.trim());
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2] ?? 0), Number(m[3] ?? 0)];
+}
+
+function cmpSemver(a: [number, number, number], b: [number, number, number]): number {
+  for (let i = 0; i < 3; i++) {
+    if (a[i]! !== b[i]!) return a[i]! - b[i]!;
+  }
+  return 0;
+}
+
+function isRangeSpec(spec: string): boolean {
+  return /^(?:[\^~><=*]|.*\s+[<>=])/.test(spec.trim());
+}
+
+function satisfiesVersionRange(claimed: string, spec: string): boolean {
+  const c = parseSemver(claimed);
+  if (!c) return false;
+  const trimmed = spec.trim();
+  if (trimmed === "*" || trimmed === "latest") return true;
+  if (trimmed.startsWith("^")) {
+    const b = parseSemver(trimmed.slice(1));
+    if (!b) return false;
+    if (cmpSemver(c, b) < 0) return false;
+    const upper: [number, number, number] = b[0] > 0 ? [b[0] + 1, 0, 0] : b[1] > 0 ? [0, b[1] + 1, 0] : [0, 0, b[2] + 1];
+    return cmpSemver(c, upper) < 0;
+  }
+  if (trimmed.startsWith("~")) {
+    const b = parseSemver(trimmed.slice(1));
+    if (!b) return false;
+    return cmpSemver(c, b) >= 0 && cmpSemver(c, [b[0], b[1] + 1, 0]) < 0;
+  }
+  const parts = trimmed.split(/\s+/).filter(Boolean);
+  if (parts.length > 0 && parts.every((p) => /^(?:>=|<=|>|<|=)\s*v?\d/.test(p))) {
+    return parts.every((p) => {
+      const m = /^(>=|<=|>|<|=)\s*(.+)$/.exec(p);
+      if (!m) return false;
+      const b = parseSemver(m[2]!);
+      if (!b) return false;
+      const d = cmpSemver(c, b);
+      if (m[1] === ">=") return d >= 0;
+      if (m[1] === "<=") return d <= 0;
+      if (m[1] === ">") return d > 0;
+      if (m[1] === "<") return d < 0;
+      return d === 0;
+    });
+  }
+  return false;
+}
+
+export function summarizeVerificationResults(results: ClaimResult[]): VerificationSummary {
+  let verified = 0;
+  let contradicted = 0;
+  let warnings = 0;
+  let unverified = 0;
+
+  for (const r of results) {
+    if (r.status === "verified") verified++;
+    else if (r.status === "contradicted") contradicted++;
+    else if (r.status === "warning") warnings++;
+    else unverified++;
+  }
+
+  const factChecked = verified + contradicted;
+  const contradictionRatio = factChecked > 0 ? Number((contradicted / factChecked).toFixed(3)) : 0;
+
+  let triageHint: VerificationSummary["triageHint"] = "looks_grounded";
+  if (results.length === 0) {
+    triageHint = "no_checkable_claims";
+  } else if (contradicted >= 2 || (factChecked >= 2 && contradictionRatio >= 0.5)) {
+    triageHint = "high_contradiction_rate";
+  } else if (contradicted >= 1 || warnings >= 1) {
+    triageHint = "needs_clarification";
+  } else if (verified === 0 && unverified > 0) {
+    triageHint = "insufficient_evidence";
+  }
+
+  return {
+    totalClaims: results.length,
+    verified,
+    contradicted,
+    warnings,
+    unverified,
+    contradictionRatio,
+    triageHint,
+  };
+}
+
 /**
  * Dimension 4: Verify claimed package@version against parsed repository lockfiles & manifests.
  */
@@ -336,6 +459,20 @@ export function verifyDependencies(claims: ExtractedClaims, index: RepoIndex): C
         evidence: { sourceFile: exact.sourceFile, actualVersion: exact.version },
       });
     } else {
+      const hasExactLockPin = actualList.some((a) => /lock/i.test(a.sourceFile) && !isRangeSpec(a.version));
+      const rangeMatch = !hasExactLockPin
+        ? actualList.find((a) => isRangeSpec(a.version) && satisfiesVersionRange(dep.claimedVersion, a.version))
+        : undefined;
+      if (rangeMatch) {
+        results.push({
+          dimension: "dependency_version",
+          status: "unverified",
+          claim: dep.raw,
+          message: `Version \`${dep.claimedVersion}\` is compatible with declared range \`${rangeMatch.version}\` (\`${rangeMatch.sourceFile}\`), but no lockfile pin confirms the installed version.`,
+          evidence: { declaredRange: rangeMatch.version, sourceFile: rangeMatch.sourceFile },
+        });
+        continue;
+      }
       const sorted = [...actualList].sort((a, b) => {
         const aRoot = a.sourceFile.includes("/") ? 1 : 0;
         const bRoot = b.sourceFile.includes("/") ? 1 : 0;

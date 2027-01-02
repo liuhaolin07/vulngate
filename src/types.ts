@@ -81,7 +81,12 @@ export interface VerificationSummary {
   warnings: number;
   unverified: number;
   contradictionRatio: number;
-  triageHint: "looks_grounded" | "needs_clarification" | "high_contradiction_rate" | "no_checkable_claims";
+  triageHint:
+    | "looks_grounded"
+    | "needs_clarification"
+    | "high_contradiction_rate"
+    | "insufficient_evidence"
+    | "no_checkable_claims";
 }
 
 export interface VerificationReport {

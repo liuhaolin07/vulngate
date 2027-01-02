@@ -3,6 +3,14 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.8.2] - 2027-01-02
+
+### Fixed
+- **File ↔ symbol cross-check** (`src/verifiers/verifiers.ts`): marks `ast_symbol` claims as `contradicted` (`mismatch: "file_symbol_mismatch"`) when a symbol exists elsewhere in the repo but is neither defined in nor referenced by any claimed source file.
+- **Unified `summarizeVerificationResults()` + `insufficient_evidence` verdict** (`src/types.ts`, `src/verifiers/verifiers.ts`, `src/engine.ts`, `src/policy.ts`, `src/reporters/markdown.ts`): eliminated duplicated summary logic and stopped returning `looks_grounded` when all claims are `unverified`.
+- **Semver range compatibility** (`src/verifiers/verifiers.ts`): when a manifest declares a range (e.g. `^1.2.0`, `~1.2.0`, `>=1.2.0`) and no exact lockfile pin contradicts the claimed version (`1.3.0`), returns `unverified` instead of a false `contradicted`.
+- **Scoped npm package ignores** (`src/policy.ts`): switched `r.claim.split("@")[0]` to `lastIndexOf("@")` so `ignoreDependencies: ["@scope/pkg"]` properly ignores `@scope/pkg@1.2.3`.
+
 ## [0.8.1] - 2027-01-02
 
 ### Fixed
