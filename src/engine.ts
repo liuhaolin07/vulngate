@@ -85,6 +85,7 @@ export function buildRepoIndex(
   const files = new Set<string>(relFiles);
   const fileContents = new Map<string, string>();
   const sourceFiles = new Set<string>();
+  const skippedFiles = new Map<string, string>();
   const symbols: SymbolInfo[] = [];
   const symbolsByName = new Map<string, SymbolInfo[]>();
   const dependencies = new Map<string, LockfileDependency[]>();
@@ -107,7 +108,10 @@ export function buildRepoIndex(
     } catch {
       continue;
     }
-    if (stat.size > MAX_FILE_BYTES) continue;
+    if (stat.size > MAX_FILE_BYTES) {
+      skippedFiles.set(rel, "size_limit");
+      continue;
+    }
 
     let content: string;
     try {
@@ -145,6 +149,7 @@ export function buildRepoIndex(
     files,
     fileContents,
     sourceFiles,
+    skippedFiles,
     symbols,
     symbolsByName,
     dependencies,
