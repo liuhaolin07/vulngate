@@ -4,7 +4,7 @@ import path from "node:path";
 import { Command } from "commander";
 import { renderBatchMarkdown, renderBatchSarif, renderBatchTerminal, verifyReportsBatch } from "./batch.js";
 import { renderDemoOutput, runDemo } from "./demo.js";
-import { TOOL_VERSION, verifyReport } from "./engine.js";
+import { RepoReadError, TOOL_VERSION, verifyReport } from "./engine.js";
 import { serveMcpStdio } from "./mcp.js";
 import { applyPolicyToReport, discoverPolicy, loadPolicy } from "./policy.js";
 import { renderMarkdownCard } from "./reporters/markdown.js";
@@ -12,6 +12,17 @@ import { renderSarifReport } from "./reporters/sarif.js";
 import { renderTerminalReport } from "./reporters/terminal.js";
 
 const program = new Command();
+
+/** Runs a check and exits with code 2 when `--repo` cannot be read. */
+function withReadableRepo<T>(check: () => T): T {
+  try {
+    return check();
+  } catch (err) {
+    if (!(err instanceof RepoReadError)) throw err;
+    console.error(`Error: ${err.message}`);
+    process.exit(2);
+  }
+}
 
 program
   .name("vulngate")
@@ -44,12 +55,14 @@ program
     }
     const reportMarkdown = fs.readFileSync(reportPath, "utf-8");
     const policy = opts.policy ? loadPolicy(opts.policy) : discoverPolicy(opts.repo);
-    let result = verifyReport({
-      repoPath: opts.repo,
-      reportMarkdown,
-      reportSource: path.basename(reportPath),
-      securityMdPath: opts.securityMd,
-    });
+    let result = withReadableRepo(() =>
+      verifyReport({
+        repoPath: opts.repo,
+        reportMarkdown,
+        reportSource: path.basename(reportPath),
+        securityMdPath: opts.securityMd,
+      }),
+    );
     if (policy) {
       result = applyPolicyToReport(result, policy);
     }
@@ -106,12 +119,14 @@ program
     failOnRatio?: string;
   }) => {
     const policy = opts.policy ? loadPolicy(opts.policy) : discoverPolicy(opts.repo);
-    const batch = verifyReportsBatch({
-      repoPath: opts.repo,
-      reportsDir: opts.reportsDir,
-      securityMdPath: opts.securityMd,
-      policy,
-    });
+    const batch = withReadableRepo(() =>
+      verifyReportsBatch({
+        repoPath: opts.repo,
+        reportsDir: opts.reportsDir,
+        securityMdPath: opts.securityMd,
+        policy,
+      }),
+    );
 
     let rendered: string;
     switch (opts.format.toLowerCase()) {

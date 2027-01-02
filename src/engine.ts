@@ -49,6 +49,15 @@ export interface VerifyOptions {
   lockfileRegistry?: LockfileRegistry;
 }
 
+/** The target repository itself could not be read, so no claim can be checked against it. */
+export class RepoReadError extends Error {
+  constructor(repoPath: string, cause: unknown) {
+    const code = (cause as NodeJS.ErrnoException | undefined)?.code;
+    super(`Repository directory cannot be read: ${repoPath}${code ? ` (${code})` : ""}`, { cause });
+    this.name = "RepoReadError";
+  }
+}
+
 function walkRepo(root: string): string[] {
   const results: string[] = [];
 
@@ -56,7 +65,9 @@ function walkRepo(root: string): string[] {
     let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
+    } catch (err) {
+      // Without the root there is nothing to check. An unreadable subfolder is only skipped.
+      if (dir === root) throw new RepoReadError(root, err);
       return;
     }
 
