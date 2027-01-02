@@ -84,6 +84,7 @@ export function buildRepoIndex(
   const relFiles = walkRepo(absRepo);
   const files = new Set<string>(relFiles);
   const fileContents = new Map<string, string>();
+  const sourceFiles = new Set<string>();
   const symbols: SymbolInfo[] = [];
   const symbolsByName = new Map<string, SymbolInfo[]>();
   const dependencies = new Map<string, LockfileDependency[]>();
@@ -118,6 +119,7 @@ export function buildRepoIndex(
     fileContents.set(rel, content);
 
     if (langAdapter) {
+      sourceFiles.add(rel);
       const extracted = langAdapter.extractSymbols(content, rel);
       for (const sym of extracted) {
         symbols.push(sym);
@@ -142,6 +144,7 @@ export function buildRepoIndex(
     repoPath: absRepo,
     files,
     fileContents,
+    sourceFiles,
     symbols,
     symbolsByName,
     dependencies,
@@ -156,28 +159,32 @@ export function verifyWithIndex(
 ): VerificationReport {
   const extracted = extractClaimsFromMarkdown(reportMarkdown);
 
-  // Ensure any mentioned text files not covered by language/lockfile adapters can still be verified for lines/snippets.
+  // Read referenced non-indexed text files into a per-report map so shared `index.fileContents`
+  // stays immutable and reachability counts cannot leak across reports in batch mode.
+  const extraFileContents = new Map<string, string>();
   for (const p of extracted.filePaths) {
     if (index.files.has(p) && !index.fileContents.has(p)) {
       const abs = path.join(index.repoPath, p);
       try {
         const stat = fs.statSync(abs);
         if (stat.size <= MAX_FILE_BYTES) {
-          index.fileContents.set(p, fs.readFileSync(abs, "utf-8"));
+          extraFileContents.set(p, fs.readFileSync(abs, "utf-8"));
         }
       } catch {
         // Ignore unreadable file.
       }
     }
   }
+  const scopedIndex: RepoIndex =
+    extraFileContents.size > 0 ? { ...index, extraFileContents } : index;
 
   const results: ClaimResult[] = [
-    ...verifyPaths(extracted, index),
-    ...verifySymbols(extracted, index),
-    ...verifySnippets(extracted, index),
-    ...verifyDependencies(extracted, index),
-    ...verifySecurityScope(extracted, index),
-    ...verifyReachability(extracted, index),
+    ...verifyPaths(extracted, scopedIndex),
+    ...verifySymbols(extracted, scopedIndex),
+    ...verifySnippets(extracted, scopedIndex),
+    ...verifyDependencies(extracted, scopedIndex),
+    ...verifySecurityScope(extracted, scopedIndex),
+    ...verifyReachability(extracted, scopedIndex),
   ];
 
   return {
