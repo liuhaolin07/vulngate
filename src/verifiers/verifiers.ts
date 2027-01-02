@@ -22,10 +22,18 @@ export interface RepoIndex {
   repoPath: string;
   files: Set<string>;
   fileContents: Map<string, string>;
+  /** Optional set of language-adapter source files used for reachability reference counting. */
+  sourceFiles?: Set<string>;
+  /** Per-report supplemental file contents (e.g. referenced Markdown) kept out of `fileContents`. */
+  extraFileContents?: Map<string, string>;
   symbols: SymbolInfo[];
   symbolsByName: Map<string, SymbolInfo[]>;
   dependencies: Map<string, LockfileDependency[]>;
   outOfScopePatterns: string[];
+}
+
+function getReadableFileContent(index: RepoIndex, relPath: string): string | undefined {
+  return index.fileContents.get(relPath) ?? index.extraFileContents?.get(relPath);
 }
 
 export function parseSecurityMdOutOfScope(securityMdContent: string): string[] {
@@ -106,7 +114,7 @@ export function verifyPaths(claims: ExtractedClaims, index: RepoIndex): ClaimRes
   for (const ref of claims.lineRefs) {
     const resolved = resolvePathInIndex(ref.path, index);
     if (!resolved) continue;
-    const content = index.fileContents.get(resolved);
+    const content = getReadableFileContent(index, resolved);
     if (content === undefined) continue;
     const lineCount = content.split(/\r?\n/).length;
     const maxLine = ref.endLine ?? ref.startLine;
@@ -259,7 +267,7 @@ export function verifySnippets(claims: ExtractedClaims, index: RepoIndex): Claim
     const snippetLineCount = Math.max(1, snip.code.split(/\r?\n/).length);
 
     for (const file of candidateFiles) {
-      const content = index.fileContents.get(file);
+      const content = getReadableFileContent(index, file);
       if (!content) continue;
       const lines = content.split(/\r?\n/);
 
@@ -516,6 +524,7 @@ export function verifyReachability(claims: ExtractedClaims, index: RepoIndex): C
     const callRe = new RegExp(`\\b${bare.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g");
     let nonTestRefs = 0;
     for (const [file, content] of index.fileContents.entries()) {
+      if (index.sourceFiles && !index.sourceFiles.has(file)) continue;
       if (isLikelyTestOrFixturePath(file)) continue;
       const matches = content.match(callRe);
       if (matches) nonTestRefs += matches.length;
