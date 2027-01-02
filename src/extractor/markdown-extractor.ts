@@ -40,7 +40,7 @@ const QUALIFIED_BACKTICK_SYM_RE =
 
 // Prose keyword + backticked symbol OR unmistakably code-shaped identifier (camelCase/snake_case/dotted/::/parens).
 const PROSE_BACKTICK_SYM_RE =
-  /\b(?:function|method|handler|class|endpoint|symbol|helper|resource|module|contract|modifier|trait)\s+`([A-Za-z_][A-Za-z0-9_]{2,}(?:(?:\.|::|#|\\)[A-Za-z_][A-Za-z0-9_]{2,}[?!]?){0,3})(?:\([^)\r\n]{0,40}\))?`/gi;
+  /\b(?:function|method|handler|class|endpoint|symbol|helper|resource|module|contract|modifier|trait|defines|declares|exports)\s+`([A-Za-z_][A-Za-z0-9_]{2,}(?:(?:\.|::|#|\\)[A-Za-z_][A-Za-z0-9_]{2,}[?!]?){0,3})(?:\([^)\r\n]{0,40}\))?`/gi;
 const PROSE_CODE_SHAPE_SYM_RE =
   /\b(?:function|method|handler|class|endpoint|symbol|resource|module|contract|modifier|trait)\s+([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]*)?\(\)|[a-z][a-z0-9]*_[a-z0-9_]+|[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*|[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*)\b/g;
 
@@ -329,6 +329,7 @@ export function extractClaimsFromMarkdown(markdown: string): ExtractedClaims {
   const lineRefs: LineClaim[] = [];
   const lineRefKeys = new Set<string>();
   const symbols = new Set<string>();
+  const symbolBindings: Record<string, string[]> = {};
   const snippets: SnippetClaim[] = [];
   const dependencies: DependencyClaim[] = [];
   const depKeys = new Set<string>();
@@ -468,11 +469,53 @@ export function extractClaimsFromMarkdown(markdown: string): ExtractedClaims {
     }
   }
 
-  // 5. Symbol claims
-  for (const m of prose.matchAll(BACKTICK_CALL_RE)) addSymbol(m[1]!);
-  for (const m of prose.matchAll(QUALIFIED_BACKTICK_SYM_RE)) addSymbol(m[1]!);
-  for (const m of prose.matchAll(PROSE_BACKTICK_SYM_RE)) addSymbol(m[1]!);
-  for (const m of prose.matchAll(PROSE_CODE_SHAPE_SYM_RE)) addSymbol(m[1]!);
+  // 5. Symbol claims + clause-level file bindings (e.g. "A defines betaName, B defines alphaName")
+  const bindSymbol = (sym: string, paths: string[]): void => {
+    if (paths.length === 0) return;
+    const existing = symbolBindings[sym] ?? [];
+    for (const p of paths) {
+      if (!existing.includes(p)) existing.push(p);
+    }
+    symbolBindings[sym] = existing;
+  };
+  const extractClausePaths = (clause: string): string[] => {
+    const found: string[] = [];
+    for (const bm of clause.matchAll(BLOB_URL_RE)) {
+      const p = normalizePath(bm[1]!);
+      if (!found.includes(p)) found.push(p);
+    }
+    for (const pm of clause.matchAll(FILE_LINE_RE)) {
+      if (looksLikeUrl(clause, pm.index ?? 0)) continue;
+      const p = normalizePath(pm[1]!);
+      if (!/^(?:www\.|github\.com|gitlab\.com|npmjs\.com|pypi\.org|localhost)/i.test(p) && !/^\d+\.\d+\.\d+/.test(p)) {
+        if (!found.includes(p)) found.push(p);
+      }
+    }
+    for (const rm of clause.matchAll(ROOT_FILE_RE)) {
+      const p = normalizePath(rm[1]!);
+      if (!found.includes(p)) found.push(p);
+    }
+    return found;
+  };
+  const clauses = prose.split(/\r?\n|;\s+|,\s+(?=`?[A-Za-z0-9_./-]+\.[A-Za-z0-9]+)|\. (?=[A-Z`])/);
+  for (const clause of clauses) {
+    const clausePaths = extractClausePaths(clause);
+    const clauseSyms: string[] = [];
+    const track = (raw: string): void => {
+      const cleaned = raw.replace(/\(\)$/, "").replace(/::|#|\\/g, ".").trim();
+      if (!isIgnoredSymbol(cleaned)) {
+        symbols.add(cleaned);
+        clauseSyms.push(cleaned);
+      }
+    };
+    for (const m of clause.matchAll(BACKTICK_CALL_RE)) track(m[1]!);
+    for (const m of clause.matchAll(QUALIFIED_BACKTICK_SYM_RE)) track(m[1]!);
+    for (const m of clause.matchAll(PROSE_BACKTICK_SYM_RE)) track(m[1]!);
+    for (const m of clause.matchAll(PROSE_CODE_SHAPE_SYM_RE)) track(m[1]!);
+    if (clausePaths.length > 0) {
+      for (const s of clauseSyms) bindSymbol(s, clausePaths);
+    }
+  }
 
   // 6. Dependency version claims
   for (const m of prose.matchAll(PKG_AT_VER_RE)) {
@@ -502,6 +545,7 @@ export function extractClaimsFromMarkdown(markdown: string): ExtractedClaims {
     filePaths: [...filePaths],
     lineRefs,
     symbols: [...symbols],
+    ...(Object.keys(symbolBindings).length > 0 ? { symbolBindings } : {}),
     snippets,
     dependencies,
     cveIds: [...cveIds],
