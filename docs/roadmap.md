@@ -13,14 +13,15 @@ VulnGate is structured around clean plugin interfaces (`LanguageAdapter`, `Lockf
 - **v0.5.0 (2027-01-01, npm)** — Zero-dependency Yarn lockfile adapter (Classic v1 & Berry v2–v4), declarative `.vulngate.json` policy engine, batch triage digest analytics (`#43`), 28-case progressive/LOO ablation benchmark (`#31`, `#32`), repo-aware ambiguous builtin filtering, Ruby `Class#method` & PHP `Namespace\Class` extraction, and Rust `impl ... for crate::sub::Type` fix.
 - **v0.6.0 (2027-01-01, npm)** — **12 languages & 7 lockfile ecosystems**: Kotlin (`#33`, thanks `@uniplanck`), Shell/Bash (`#44`, thanks `@SaltGardenia`), Swift (`#42` + regex/line/nested-scope follow-ups `#48`, thanks `@Beehtrix`), CI cookbook (`#45`, thanks `@hamim7xa-eng`), 36-case full-coverage ablation benchmark (`0/18` FP, `18/18` recall) + 6/6 policy/batch checks, and ShellAdapter false-heredoc / Allman-brace fix (`#47`).
 - **v0.7.0 (2027-01-01, npm)** — **12 languages & 12 lockfile ecosystems**: Dart / Flutter (`#59`), Elixir Mix (`#60`), Deno (`#61`), .NET NuGet (`#62`), and C/C++ `vcpkg.json`/`conanfile.txt`/`CMakeLists.txt` (`#63`, thanks `@atharvmantri`), PascalCase `PKG_AT_VER_RE` extraction fix (`#64`), and **46-case full-coverage ablation benchmark (`0/23` FP, `23/23` recall) + 6/6 policy/batch checks**.
+- **v0.8.0 (2027-01-02, npm)** — **15 languages & 12 lockfile ecosystems**: Terraform/HCL `.tf` (`#66`), Solidity `.sol` (`#67`), Scala `.scala`/`.sc` (`#68`, thanks `@atharvmantri`), MCP `vulngate_batch_triage` (`#69`, thanks `@rajatkolhapure`), expanded PR template (`#80`, thanks `@Song-d-s`), and `.sc` `KNOWN_EXTS` + mixed-case Go module tests (`#81`, thanks `@Blessing-co`) (**123 passed**).
 
-## Planned Focus (`v0.8.0 → v1.0.0`)
+## Planned Focus (`v0.9.0 → v1.0.0`)
 
 - **Open Feedback Thread**: [#57](https://github.com/liuhaolin07/vulngate/issues/57) (`question`, `help wanted`)
-- **Language & Schema Adapters**: Scala (`#37`), Solidity (`#38`), Terraform / HCL `.tf` (`#50`), SQL / Protobuf / GraphQL schemas (`#51`)
-- **Lockfile & Manifest Adapters**: optional `.csproj` `<PackageReference>` follow-up (`#21`)
+- **Language & Schema Adapters**: SQL / Protobuf / GraphQL schemas (`#51`), Zig (`#70`), Lua (`#71`), PowerShell (`#72`), R (`#73`)
+- **Lockfile & Manifest Adapters**: `.csproj` `<PackageReference>` (`#76`), Swift `Package.resolved` (`#74`), R `renv.lock` (`#75`), Terraform `.terraform.lock.hcl`, Foundry/Hardhat, Scala `build.sbt`
 - **Verifiers & Extractors**: git-history renamed/moved file detection (`#52`), GitHub Actions workflow YAML & Dockerfile claim verification (`#56`)
-- **Action, CLI, MCP & Reporters**: JUnit XML & GitLab Code Quality formatters (`#40`), `.vulngate.json` & batch support in `action.yml` (`#53`), `vulngate init` (`#54`), MCP `vulngate_batch_triage` (`#55`)
-- **Docs & Benchmark**: `README_ZH.md` (`#11`), anonymized real CVE & AI-slop benchmark pairs (`#6`)
+- **Action, CLI & Reporters**: JUnit XML & GitLab Code Quality formatters (`#40`), `.vulngate.json` & batch support in `action.yml` (`#53`), `vulngate init` (`#54`)
+- **Docs & Benchmark**: `README_ZH.md` (`#11`), anonymized real CVE & AI-slop benchmark pairs (`#6`), Terraform/Solidity/Scala ablation cases (`#78`)
 
 Browse all open [`good first issue`](https://github.com/liuhaolin07/vulngate/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and [`help wanted`](https://github.com/liuhaolin07/vulngate/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) tasks on GitHub!
