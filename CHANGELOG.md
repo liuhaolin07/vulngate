@@ -3,6 +3,12 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.8.1] - 2027-01-02
+
+### Fixed
+- **Synced `TOOL_VERSION` with `package.json`** (`src/engine.ts`): updated stale `"0.7.0"` → `"0.8.1"` and added a contract test in `tests/adapter-contract.test.ts` so `TOOL_VERSION` can never drift from `package.json` again.
+- **Terraform/Solidity/Scala prose symbol extraction** (`src/extractor/markdown-extractor.ts`): added `resource`, `module`, `contract`, `modifier`, and `trait` to `PROSE_BACKTICK_SYM_RE` and `PROSE_CODE_SHAPE_SYM_RE` so hallucinated Terraform resource names (e.g., ``resource `aws_s3_phantom_backdoor_xyz` ``) are extracted and caught.
+
 ## [0.8.0] - 2027-01-02
 
 ### Added
