@@ -33,6 +33,24 @@ Compare with https://github.com/example/repo/blob/main/README.md (should not be 
     expect(claims.cweIds).toEqual(["CWE-22"]);
   });
 
+  it("extracts Scala CLI scripts, keeps longer extensions whole, and ignores emails and IP addresses", () => {
+    const md = [
+      "In `build.sc:12`, the helper uses `github.com/BurntSushi/toml@1.4.0`.",
+      "The styles in `src/theme.scss:3`, the model in `src/Main.scala:4` and the service in `src/App.cs:5` are unrelated.",
+      "Contact alice@example.com or 192.168.1.1 for details.",
+    ].join("\n");
+    const claims = extractClaimsFromMarkdown(md);
+
+    expect(claims.filePaths).toEqual(expect.arrayContaining(["build.sc", "src/theme.scss", "src/Main.scala", "src/App.cs"]));
+    expect(claims.filePaths).not.toContain("src/theme.sc");
+    expect(claims.lineRefs).toEqual(expect.arrayContaining([
+      { path: "build.sc", startLine: 12, endLine: undefined },
+      { path: "src/theme.scss", startLine: 3, endLine: undefined },
+    ]));
+    expect(claims.dependencies.map((d) => d.raw)).toEqual(["github.com/BurntSushi/toml@1.4.0"]);
+    expect(claims.dependencies.some((d) => d.name.includes("alice") || d.name.includes("192.168"))).toBe(false);
+  });
+
   it("ignores language builtins like eval() and execSync() so valid reports do not false-contradict", () => {
     const md = "In `src/app.py`, user input reaches `eval()` and `execSync()` via `handleUserUpload()`.";
     const claims = extractClaimsFromMarkdown(md);

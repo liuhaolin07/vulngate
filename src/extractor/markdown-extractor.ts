@@ -5,7 +5,7 @@ const POC_HEADING_RE = /^#{1,4}\s+(?:poc|proof\s+of\s+concept|repro(?:duction|du
 
 // Curated real source/config/doc file extensions — longest variants first so `.cs`/`.tsx`/`.kts` never truncate to `.c`/`.ts`/`.kt`.
 const KNOWN_EXTS =
-  "(?:tsx|ts|mts|cts|jsx|js|tf|mjs|cjs|pyi|py|go|rs|java|kts|kt|scala|cpp|cxx|cc|hpp|cs|c|h|php|rb|swift|dart|exs|ex|lua|bash|zsh|sh|ps1|sol|sql|jsonc|json|ya?ml|toml|xml|xhtml|html?|css|scss|less|markdown|md|txt|env|lock|props|gradle|cfg|ini|conf|proto|graphql|gql|vue|svelte|ets|dockerfile|mk)";
+  "(?:tsx|ts|mts|cts|jsx|js|tf|mjs|cjs|pyi|py|go|rs|java|kts|kt|scala|cpp|cxx|cc|hpp|cs|c|h|php|rb|swift|dart|exs|ex|lua|bash|zsh|sh|ps1|sol|sql|jsonc|json|ya?ml|toml|xml|xhtml|html?|css|scss|sc|less|markdown|md|txt|env|lock|props|gradle|cfg|ini|conf|proto|graphql|gql|vue|svelte|ets|dockerfile|mk)";
 
 const FILE_LINE_RE = new RegExp(
   `(?<![A-Za-z0-9_/@.-])([A-Za-z0-9_.-]+(?:\\/[A-Za-z0-9_.\\-[\\]]+)+\\.${KNOWN_EXTS})(?:(?::|#L)(\\d+)(?:(?:-|-#L)(\\d+))?)?(?![A-Za-z0-9_/-])`,
