@@ -13,6 +13,9 @@ English | [中文简介](#中文简介) | [Ecosystems & Benchmarks](docs/ecosyst
 ## Quick Start (10 seconds)
 
 ```bash
+# Zero-setup 30-second offline demo (3 sample reports: grounded / slop / insufficient evidence)
+npx vulngate demo
+
 # Fact-check a single report without installing
 npx vulngate verify --repo /path/to/repo --report incoming_report.md
 
@@ -46,7 +49,7 @@ VulnGate **never accuses reporters** — it emits strictly verifiable evidence (
 
 | Integration | Command / Snippet |
 | --- | --- |
-| **GitHub Action** (idempotent comments) | `uses: liuhaolin07/vulngate@v0.8.3` ([CI cookbook](docs/ci-cookbook.md)) |
+| **GitHub Action** (idempotent comments) | `uses: liuhaolin07/vulngate@v0.8.4` ([CI cookbook](docs/ci-cookbook.md)) |
 | **MCP Server** (Claude / Cursor / Windsurf) | `npx -y vulngate mcp --allow-root /path/to/workspaces` |
 | **Batch / SARIF** | `vulngate verify --format sarif --output vulngate.sarif` |
 

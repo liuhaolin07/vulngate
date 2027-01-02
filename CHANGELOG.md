@@ -3,6 +3,11 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.8.4] - 2027-01-02
+
+### Added
+- **Zero-setup 30-second offline demo (`npx vulngate demo`)** (`src/demo.ts`, `src/cli.ts`, `src/index.ts`, `tests/demo.test.ts`): generates a self-contained sample repository plus 3 offline reports — grounded (`looks_grounded`), hallucinated slop (`high_contradiction_rate`), and unverifiable (`insufficient_evidence` / `no_checkable_claims`) — and prints a side-by-side verification summary. Pass `--out-dir <dir>` to keep the generated files for inspection.
+
 ## [0.8.3] - 2027-01-02
 
 ### Fixed
