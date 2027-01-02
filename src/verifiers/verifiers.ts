@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import semver from "semver";
 import type {
   ClaimResult,
   ExtractedClaims,
@@ -150,9 +151,11 @@ export function verifySymbols(claims: ExtractedClaims, index: RepoIndex): ClaimR
     }
 
     if (hits.length > 0) {
-      // Cross-check file <-> symbol relationship when the report references concrete repository source file(s).
+      // Prefer clause-bound file path(s) for this specific symbol so swapped multi-file claims are caught.
+      const boundRaw = claims.symbolBindings?.[sym];
+      const scopeCandidates = boundRaw && boundRaw.length > 0 ? boundRaw : claims.filePaths;
       const claimedCodeFiles: string[] = [];
-      for (const cp of claims.filePaths) {
+      for (const cp of scopeCandidates) {
         const resolved = resolvePathInIndex(cp, index);
         if (resolved && index.fileContents.has(resolved)) claimedCodeFiles.push(resolved);
       }
@@ -339,56 +342,19 @@ export function verifySnippets(claims: ExtractedClaims, index: RepoIndex): Claim
   return results;
 }
 
-function parseSemver(v: string): [number, number, number] | null {
-  const m = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/.exec(v.trim());
-  if (!m) return null;
-  return [Number(m[1]), Number(m[2] ?? 0), Number(m[3] ?? 0)];
-}
-
-function cmpSemver(a: [number, number, number], b: [number, number, number]): number {
-  for (let i = 0; i < 3; i++) {
-    if (a[i]! !== b[i]!) return a[i]! - b[i]!;
-  }
-  return 0;
-}
-
 function isRangeSpec(spec: string): boolean {
-  return /^(?:[\^~><=*]|.*\s+[<>=])/.test(spec.trim());
+  const trimmed = spec.trim();
+  if (!trimmed) return false;
+  if (semver.valid(trimmed)) return false;
+  return semver.validRange(trimmed) !== null;
 }
 
 function satisfiesVersionRange(claimed: string, spec: string): boolean {
-  const c = parseSemver(claimed);
-  if (!c) return false;
-  const trimmed = spec.trim();
-  if (trimmed === "*" || trimmed === "latest") return true;
-  if (trimmed.startsWith("^")) {
-    const b = parseSemver(trimmed.slice(1));
-    if (!b) return false;
-    if (cmpSemver(c, b) < 0) return false;
-    const upper: [number, number, number] = b[0] > 0 ? [b[0] + 1, 0, 0] : b[1] > 0 ? [0, b[1] + 1, 0] : [0, 0, b[2] + 1];
-    return cmpSemver(c, upper) < 0;
-  }
-  if (trimmed.startsWith("~")) {
-    const b = parseSemver(trimmed.slice(1));
-    if (!b) return false;
-    return cmpSemver(c, b) >= 0 && cmpSemver(c, [b[0], b[1] + 1, 0]) < 0;
-  }
-  const parts = trimmed.split(/\s+/).filter(Boolean);
-  if (parts.length > 0 && parts.every((p) => /^(?:>=|<=|>|<|=)\s*v?\d/.test(p))) {
-    return parts.every((p) => {
-      const m = /^(>=|<=|>|<|=)\s*(.+)$/.exec(p);
-      if (!m) return false;
-      const b = parseSemver(m[2]!);
-      if (!b) return false;
-      const d = cmpSemver(c, b);
-      if (m[1] === ">=") return d >= 0;
-      if (m[1] === "<=") return d <= 0;
-      if (m[1] === ">") return d > 0;
-      if (m[1] === "<") return d < 0;
-      return d === 0;
-    });
-  }
-  return false;
+  const normalizedClaim = semver.valid(claimed) ?? semver.coerce(claimed)?.version;
+  if (!normalizedClaim) return false;
+  const range = semver.validRange(spec.trim());
+  if (!range) return false;
+  return semver.satisfies(normalizedClaim, range, { includePrerelease: true });
 }
 
 export function summarizeVerificationResults(results: ClaimResult[]): VerificationSummary {

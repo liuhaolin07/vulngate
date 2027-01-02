@@ -83,4 +83,42 @@ describe("VulnGate v0.8.2 audit P0/P1 fixes", () => {
     const filtered = applyPolicyToReport(rep, { ignoreDependencies: ["@scope/pkg"] });
     expect(filtered.results.some((r) => r.dimension === "dependency_version")).toBe(false);
   });
+
+  it("catches swapped multi-file symbol bindings (A defines beta, B defines alpha)", () => {
+    const repo = makeRepo({
+      "src/a.ts": "export function alphaName() { return 1; }\n",
+      "src/b.ts": "export function betaName() { return 2; }\n",
+    });
+    const ok = verifyReport({
+      repoPath: repo,
+      reportMarkdown: "In `src/a.ts`, function `alphaName` runs, `src/b.ts` defines `betaName`.\n",
+    });
+    expect(ok.results.filter((r) => r.dimension === "ast_symbol").every((r) => r.status === "verified")).toBe(true);
+
+    const swapped = verifyReport({
+      repoPath: repo,
+      reportMarkdown: "`src/a.ts` defines `betaName`, `src/b.ts` defines `alphaName`.\n",
+    });
+    const symResults = swapped.results.filter((r) => r.dimension === "ast_symbol");
+    expect(symResults).toHaveLength(2);
+    expect(symResults.every((r) => r.status === "contradicted" && r.evidence?.mismatch === "file_symbol_mismatch")).toBe(true);
+  });
+
+  it("matches full semver ranges (1.x, ~1, ||, hyphen) via semver library", () => {
+    const cases: [string, string, "unverified" | "contradicted"][] = [
+      ["1.x", "1.3.0", "unverified"],
+      ["~1", "1.3.0", "unverified"],
+      ["^1.2.0 || ^2.0.0", "2.1.0", "unverified"],
+      ["1.0.0 - 2.0.0", "1.8.0", "unverified"],
+      ["1.0.0 - 2.0.0", "2.5.0", "contradicted"],
+    ];
+    for (const [spec, claimed, expected] of cases) {
+      const repo = makeRepo({
+        "package.json": JSON.stringify({ name: "demo", dependencies: { lodash: spec } }),
+      });
+      const rep = verifyReport({ repoPath: repo, reportMarkdown: `Uses \`lodash@${claimed}\`.\n` });
+      const dep = rep.results.find((r) => r.dimension === "dependency_version");
+      expect(dep?.status, `${spec} vs ${claimed}`).toBe(expected);
+    }
+  });
 });

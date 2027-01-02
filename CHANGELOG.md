@@ -3,6 +3,15 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.8.3] - 2027-01-02
+
+### Fixed
+- **Per-claim multi-file ↔ symbol bindings** (`src/types.ts`, `src/extractor/markdown-extractor.ts`, `src/verifiers/verifiers.ts`): added clause-level `symbolBindings` (plus `defines`/`declares`/`exports` prose triggers) so swapped declarations (e.g., `` `src/a.ts` defines `betaName`, `src/b.ts` defines `alphaName` ``) are caught as `file_symbol_mismatch` (`contradicted`) instead of passing against the union of all claimed files.
+- **Full SemVer range checking via `semver`** (`package.json`, `src/verifiers/verifiers.ts`): replaced hand-rolled range parser with the `semver` package so `1.x`, `~1`, `^1.2.0 || ^2.0.0`, `1.0.0 - 2.0.0`, and prereleases match standard npm semantics.
+
+### Changed
+- **Streamlined `README.md`** and migrated the full 15×12 ecosystem matrix, ablation tables, and integration details to `docs/ecosystems-and-benchmarks.md`.
+
 ## [0.8.2] - 2027-01-02
 
 ### Fixed

@@ -31,6 +31,7 @@ export interface ExtractedClaims {
   filePaths: string[];
   lineRefs: LineClaim[];
   symbols: string[];
+  symbolBindings?: Record<string, string[]>;
   snippets: SnippetClaim[];
   dependencies: DependencyClaim[];
   cveIds: string[];
