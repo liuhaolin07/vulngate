@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Command } from "commander";
 import { renderBatchMarkdown, renderBatchSarif, renderBatchTerminal, verifyReportsBatch } from "./batch.js";
+import { renderDemoOutput, runDemo } from "./demo.js";
 import { TOOL_VERSION, verifyReport } from "./engine.js";
 import { serveMcpStdio } from "./mcp.js";
 import { applyPolicyToReport, discoverPolicy, loadPolicy } from "./policy.js";
@@ -144,6 +145,15 @@ program
     if (ratioRaw !== undefined && Number.isFinite(ratioRaw) && batch.reports.some((r) => r.summary.contradictionRatio >= ratioRaw)) {
       process.exit(1);
     }
+  });
+
+program
+  .command("demo")
+  .description("Generate 3 offline sample reports (grounded, slop, insufficient evidence) and run VulnGate")
+  .option("--out-dir <dir>", "Optional directory to save the generated sample repo and reports")
+  .action((opts: { outDir?: string }) => {
+    const result = runDemo(opts.outDir);
+    console.log(renderDemoOutput(result));
   });
 
 program
