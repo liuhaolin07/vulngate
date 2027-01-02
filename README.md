@@ -8,7 +8,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node 20+](https://img.shields.io/badge/node-20%2B-339933.svg)](package.json)
 
-English | [中文简介](#中文简介) | [Ecosystems & Benchmarks](docs/ecosystems-and-benchmarks.md) | [CI Cookbook](docs/ci-cookbook.md)
+English | [中文简介](#中文简介) | [Showcase](docs/SHOWCASE.md) | [Ecosystems & Benchmarks](docs/ecosystems-and-benchmarks.md) | [CI Cookbook](docs/ci-cookbook.md)
+
+![VulnGate 30-Second Offline Demo](docs/assets/demo_terminal.gif)
 
 ## Quick Start (10 seconds)
 
@@ -53,7 +55,7 @@ VulnGate **never accuses reporters** — it emits strictly verifiable evidence (
 | **MCP Server** (Claude / Cursor / Windsurf) | `npx -y vulngate mcp --allow-root /path/to/workspaces` |
 | **Batch / SARIF** | `vulngate verify --format sarif --output vulngate.sarif` |
 
-> **Full docs:** [Ecosystems & Benchmarks](docs/ecosystems-and-benchmarks.md) · [CI Cookbook](docs/ci-cookbook.md) · [Roadmap](docs/roadmap.md)
+> **Full docs:** [Showcase & Adoption](docs/SHOWCASE.md) · [Ecosystems & Benchmarks](docs/ecosystems-and-benchmarks.md) · [CI Cookbook](docs/ci-cookbook.md) · [Roadmap](docs/roadmap.md)
 
 ## 中文简介
 
