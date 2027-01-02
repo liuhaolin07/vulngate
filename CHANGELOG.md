@@ -3,6 +3,18 @@
 All notable changes to VulnGate are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.8.0] - 2027-01-02
+
+### Added
+- **Terraform / HCL symbol adapter** (`src/languages/terraform.ts`): supports `.tf` resources, modules, data sources, variables, outputs, and locals, contributed by `@atharvmantri` (`#66`, closes `#50`).
+- **Solidity symbol adapter** (`src/languages/solidity.ts`): supports `.sol` contracts, interfaces, libraries, functions, modifiers, and events, contributed by `@atharvmantri` (`#67`, closes `#38`).
+- **Scala symbol adapter** (`src/languages/scala.ts`): supports `.scala` / `.sc` objects, classes, traits, case classes, and `def` methods, contributed by `@atharvmantri` (`#68`, closes `#37`).
+- **MCP `vulngate_batch_triage` tool** (`src/mcp.ts`): exposes single-pass directory batch triage over stdio MCP with `--allow-root` sandboxing on all paths, contributed by `@rajatkolhapure` (`#69`, closes `#55`).
+- **Expanded `.github/PULL_REQUEST_TEMPLATE.md`**: adds adapter and security checklist, contributed by `@Song-d-s` (`#80`, closes `#79`).
+
+### Fixed
+- **Scala CLI `.sc` extraction & mixed-case Go module tests** (`src/extractor/markdown-extractor.ts`, `tests/`): adds `sc` after `scss` in `KNOWN_EXTS` so `build.sc` paths are extracted cleanly, plus regression coverage for mixed-case Go modules (`github.com/BurntSushi/toml@1.4.0`) and email/IP non-FP controls, contributed by `@Blessing-co` (`#81`, closes `#77`).
+
 ## [0.7.0] - 2027-01-01
 
 ### Added
