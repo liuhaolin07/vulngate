@@ -73,8 +73,9 @@ export function applyPolicyToReport(report: VerificationReport, policy: VulnGate
       continue;
     }
     if (r.dimension === "dependency_version") {
-      const atIdx = r.claim.lastIndexOf("@");
-      const depName = (atIdx > 0 ? r.claim.slice(0, atIdx) : r.claim).toLowerCase();
+      const baseClaim = r.claim.replace(/\s+\([^)]+\)$/, "");
+      const atIdx = baseClaim.lastIndexOf("@");
+      const depName = (atIdx > 0 ? baseClaim.slice(0, atIdx) : baseClaim).toLowerCase();
       if (ignoreDeps.has(depName)) continue;
     }
     filtered.push(r);

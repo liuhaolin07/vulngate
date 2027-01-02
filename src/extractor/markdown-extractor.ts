@@ -8,7 +8,7 @@ const KNOWN_EXTS =
   "(?:tsx|ts|mts|cts|jsx|js|tf|mjs|cjs|pyi|py|go|rs|java|kts|kt|scala|cpp|cxx|cc|hpp|cs|c|h|php|rb|swift|dart|exs|ex|lua|bash|zsh|sh|ps1|sol|sql|jsonc|json|ya?ml|toml|xml|xhtml|html?|css|scss|sc|less|markdown|md|txt|env|lock|props|gradle|cfg|ini|conf|proto|graphql|gql|vue|svelte|ets|dockerfile|mk)";
 
 const FILE_LINE_RE = new RegExp(
-  `(?<![A-Za-z0-9_/@.-])([A-Za-z0-9_.-]+(?:\\/[A-Za-z0-9_.\\-[\\]]+)+\\.${KNOWN_EXTS})(?:(?::|#L)(\\d+)(?:(?:-|-#L)(\\d+))?)?(?![A-Za-z0-9_/-])`,
+  `(?<![A-Za-z0-9_/@.-])([A-Za-z0-9_.-]+(?:\\/[A-Za-z0-9_.@\\-[\\]]+)+\\.${KNOWN_EXTS})(?:(?::|#L)(\\d+)(?:(?:-|-#L)(\\d+))?)?(?![A-Za-z0-9_/-])`,
   "gi",
 );
 
@@ -517,23 +517,74 @@ export function extractClaimsFromMarkdown(markdown: string): ExtractedClaims {
     }
   }
 
-  // 6. Dependency version claims
-  for (const m of prose.matchAll(PKG_AT_VER_RE)) {
-    const name = m[1]!;
-    const ver = m[2]!;
-    const key = `${name.toLowerCase()}@${ver}`;
-    if (!depKeys.has(key)) {
-      depKeys.add(key);
-      dependencies.push({ name, claimedVersion: ver, raw: `${name}@${ver}` });
+  // 6. Dependency version claims (scoped per clause to explicitly named package.json manifests when unambiguous)
+  const NPM_MANIFEST_RE = /(?:^|\/)package\.json$/i;
+  const extractClauseManifests = (clause: string): Array<{ path: string; index: number }> => {
+    const found: Array<{ path: string; index: number }> = [];
+    const seenIdx = new Set<number>();
+    const add = (rawPath: string, index: number): void => {
+      const p = normalizePath(rawPath);
+      if (!NPM_MANIFEST_RE.test(p) || seenIdx.has(index)) return;
+      seenIdx.add(index);
+      found.push({ path: p, index });
+    };
+    for (const bm of clause.matchAll(BLOB_URL_RE)) add(bm[1]!, bm.index ?? 0);
+    for (const pm of clause.matchAll(FILE_LINE_RE)) {
+      const idx = pm.index ?? 0;
+      if (!looksLikeUrl(clause, idx)) add(pm[1]!, idx);
     }
-  }
-  for (const m of prose.matchAll(PKG_WORD_VER_RE)) {
-    const name = m[1]!;
-    const ver = m[2]!;
-    const key = `${name.toLowerCase()}@${ver}`;
-    if (!depKeys.has(key)) {
-      depKeys.add(key);
-      dependencies.push({ name, claimedVersion: ver, raw: `${name}@${ver}` });
+    for (const rm of clause.matchAll(ROOT_FILE_RE)) add(rm[1]!, rm.index ?? 0);
+    return found.sort((a, b) => a.index - b.index);
+  };
+
+  for (const clause of clauses) {
+    const manifests = extractClauseManifests(clause);
+    const clauseDeps: Array<{ name: string; ver: string; index: number; end: number }> = [];
+    for (const m of clause.matchAll(PKG_AT_VER_RE)) {
+      const index = m.index ?? 0;
+      clauseDeps.push({ name: m[1]!, ver: m[2]!, index, end: index + m[0].length });
+    }
+    for (const m of clause.matchAll(PKG_WORD_VER_RE)) {
+      const index = m.index ?? 0;
+      clauseDeps.push({ name: m[1]!, ver: m[2]!, index, end: index + m[0].length });
+    }
+    clauseDeps.sort((a, b) => a.index - b.index);
+
+    const uniqueAllManifests = new Set(manifests.map((m) => m.path));
+    let activeManifest: string | undefined;
+    let activeAmbiguous = false;
+    let prevDepEnd = -1;
+
+    for (const d of clauseDeps) {
+      const between = manifests.filter((m) => m.index >= prevDepEnd && m.index < d.index);
+      if (between.length > 0) {
+        const uniqueBetween = new Set(between.map((m) => m.path));
+        if (uniqueBetween.size === 1) {
+          activeManifest = between[between.length - 1]!.path;
+          activeAmbiguous = false;
+        } else {
+          activeManifest = undefined;
+          activeAmbiguous = true;
+        }
+      }
+      prevDepEnd = d.end;
+
+      let declaredIn = activeAmbiguous ? undefined : activeManifest;
+      if (!declaredIn && !activeAmbiguous && !manifests.some((m) => m.index < d.index) && uniqueAllManifests.size === 1) {
+        declaredIn = manifests[0]!.path;
+      }
+
+      const key = `${d.name.toLowerCase()}@${d.ver}@${(declaredIn ?? "").toLowerCase()}`;
+      if (!depKeys.has(key)) {
+        depKeys.add(key);
+        const raw = declaredIn ? `${d.name}@${d.ver} (${declaredIn})` : `${d.name}@${d.ver}`;
+        dependencies.push({
+          name: d.name,
+          claimedVersion: d.ver,
+          raw,
+          ...(declaredIn ? { declaredIn } : {}),
+        });
+      }
     }
   }
 
