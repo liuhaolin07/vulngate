@@ -11,6 +11,7 @@ import { CppLockfileAdapter } from "./cpp.js";
 import { NpmLockfileAdapter } from "./npm.js";
 import { PythonLockfileAdapter } from "./python.js";
 import { RubyLockfileAdapter } from "./ruby.js";
+import { TerraformLockfileAdapter } from "./terraform.js";
 import { YarnLockfileAdapter } from "./yarn.js";
 
 export class LockfileRegistry {
@@ -44,5 +45,6 @@ export function createDefaultLockfileRegistry(): LockfileRegistry {
   reg.register(new DenoLockfileAdapter());
   reg.register(new NugetLockfileAdapter());
   reg.register(new CppLockfileAdapter());
+  reg.register(new TerraformLockfileAdapter());
   return reg;
 }
