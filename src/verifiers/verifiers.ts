@@ -24,6 +24,8 @@ export interface RepoIndex {
   fileContents: Map<string, string>;
   /** Optional set of language-adapter source files used for reachability reference counting. */
   sourceFiles?: Set<string>;
+  /** Optional map of adapter-matched paths skipped during indexing (e.g. `size_limit`). */
+  skippedFiles?: Map<string, string>;
   /** Per-report supplemental file contents (e.g. referenced Markdown) kept out of `fileContents`. */
   extraFileContents?: Map<string, string>;
   symbols: SymbolInfo[];
@@ -158,15 +160,42 @@ export function verifySymbols(claims: ExtractedClaims, index: RepoIndex): ClaimR
       }
     }
 
-    if (hits.length > 0) {
-      // Prefer clause-bound file path(s) for this specific symbol so swapped multi-file claims are caught.
-      const boundRaw = claims.symbolBindings?.[sym];
-      const scopeCandidates = boundRaw && boundRaw.length > 0 ? boundRaw : claims.filePaths;
-      const claimedCodeFiles: string[] = [];
-      for (const cp of scopeCandidates) {
-        const resolved = resolvePathInIndex(cp, index);
-        if (resolved && index.fileContents.has(resolved)) claimedCodeFiles.push(resolved);
+    // Resolve explicitly bound / claimed files first so symbols bound to a skipped file (e.g. size_limit)
+    // are reported as `unverified` rather than contradicted or verified by a same-named symbol elsewhere.
+    const boundRaw = claims.symbolBindings?.[sym];
+    const scopeCandidates = boundRaw && boundRaw.length > 0 ? boundRaw : claims.filePaths;
+    const claimedCodeFiles: string[] = [];
+    const claimedSkippedFiles: Array<{ path: string; reason: string }> = [];
+    for (const cp of scopeCandidates) {
+      const resolved = resolvePathInIndex(cp, index);
+      if (!resolved) continue;
+      const skipReason = index.skippedFiles?.get(resolved);
+      if (skipReason) {
+        if (!claimedSkippedFiles.some((item) => item.path === resolved)) {
+          claimedSkippedFiles.push({ path: resolved, reason: skipReason });
+        }
+      } else if (index.fileContents.has(resolved)) {
+        claimedCodeFiles.push(resolved);
       }
+    }
+
+    if (claimedCodeFiles.length === 0 && claimedSkippedFiles.length > 0) {
+      const primary = claimedSkippedFiles[0]!;
+      results.push({
+        dimension: "ast_symbol",
+        status: "unverified",
+        claim: sym,
+        message: `Symbol \`${sym}\` could not be checked because \`${primary.path}\` was skipped during indexing (${primary.reason}).`,
+        evidence: {
+          reason: primary.reason,
+          path: primary.path,
+          skippedFiles: claimedSkippedFiles,
+        },
+      });
+      continue;
+    }
+
+    if (hits.length > 0) {
       const inClaimedFile = claimedCodeFiles.length > 0
         ? hits.filter((h) => claimedCodeFiles.includes(h.filePath))
         : hits;
@@ -179,18 +208,33 @@ export function verifySymbols(claims: ExtractedClaims, index: RepoIndex): ClaimR
           : true;
 
       if (claimedCodeFiles.length > 0 && inClaimedFile.length === 0 && !referencedInClaimedFile) {
-        const first = hits[0]!;
-        results.push({
-          dimension: "ast_symbol",
-          status: "contradicted",
-          claim: sym,
-          message: `Symbol \`${sym}\` exists at \`${first.filePath}:${first.startLine}\`, not in claimed file(s): ${claimedCodeFiles.map((f) => `\`${f}\``).join(", ")}.`,
-          evidence: {
-            actualLocations: hits.slice(0, 5).map((h) => `${h.filePath}:${h.startLine}`),
-            claimedFiles: claimedCodeFiles,
-            mismatch: "file_symbol_mismatch",
-          },
-        });
+        if (claimedSkippedFiles.length > 0) {
+          const primary = claimedSkippedFiles[0]!;
+          results.push({
+            dimension: "ast_symbol",
+            status: "unverified",
+            claim: sym,
+            message: `Symbol \`${sym}\` was not found in indexed file(s), and bound file \`${primary.path}\` was skipped during indexing (${primary.reason}).`,
+            evidence: {
+              reason: primary.reason,
+              path: primary.path,
+              skippedFiles: claimedSkippedFiles,
+            },
+          });
+        } else {
+          const first = hits[0]!;
+          results.push({
+            dimension: "ast_symbol",
+            status: "contradicted",
+            claim: sym,
+            message: `Symbol \`${sym}\` exists at \`${first.filePath}:${first.startLine}\`, not in claimed file(s): ${claimedCodeFiles.map((f) => `\`${f}\``).join(", ")}.`,
+            evidence: {
+              actualLocations: hits.slice(0, 5).map((h) => `${h.filePath}:${h.startLine}`),
+              claimedFiles: claimedCodeFiles,
+              mismatch: "file_symbol_mismatch",
+            },
+          });
+        }
       } else {
         const first = inClaimedFile[0] ?? hits[0]!;
         results.push({
@@ -205,6 +249,19 @@ export function verifySymbols(claims: ExtractedClaims, index: RepoIndex): ClaimR
           },
         });
       }
+    } else if (claimedSkippedFiles.length > 0) {
+      const primary = claimedSkippedFiles[0]!;
+      results.push({
+        dimension: "ast_symbol",
+        status: "unverified",
+        claim: sym,
+        message: `Symbol \`${sym}\` could not be checked because \`${primary.path}\` was skipped during indexing (${primary.reason}).`,
+        evidence: {
+          reason: primary.reason,
+          path: primary.path,
+          skippedFiles: claimedSkippedFiles,
+        },
+      });
     } else {
       const nearest = closestMatches(sym, allSymbolNames, 3);
       results.push({
