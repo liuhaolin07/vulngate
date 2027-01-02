@@ -1,4 +1,4 @@
-export { verifyReport, verifyWithIndex, buildRepoIndex, TOOL_VERSION } from "./engine.js";
+export { verifyReport, verifyWithIndex, buildRepoIndex, RepoReadError, TOOL_VERSION } from "./engine.js";
 export { runDemo, renderDemoOutput, type DemoResult } from "./demo.js";
 export type { RepoIndex } from "./verifiers/verifiers.js";
 export {
