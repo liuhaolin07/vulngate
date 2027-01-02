@@ -157,7 +157,12 @@ program
       process.exit(1);
     }
     const ratioRaw = opts.failOnRatio !== undefined ? Number.parseFloat(opts.failOnRatio) : policy?.failOnRatio;
-    if (ratioRaw !== undefined && Number.isFinite(ratioRaw) && batch.reports.some((r) => r.summary.contradictionRatio >= ratioRaw)) {
+    if (ratioRaw !== undefined && Number.isFinite(ratioRaw) && batch.reports.some(({ summary }) => {
+      // Compare the checked fraction before rounding the displayed ratio.
+      const checked = summary.verified + summary.contradicted;
+      const ratio = checked > 0 ? summary.contradicted / checked : 0;
+      return ratio >= ratioRaw;
+    })) {
       process.exit(1);
     }
   });
