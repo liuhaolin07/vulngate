@@ -46,7 +46,7 @@ export class NpmLockfileAdapter implements LockfileAdapter {
             if (typeof ver === "string" && !isLocalOrNonRegistrySpec(ver)) {
               out.push({
                 name,
-                version: cleanRangeVersion(ver),
+                version: ver.trim().replace(/^v(?=\d)/i, ""),
                 sourceFile: relativePath,
                 ecosystem: "npm",
               });

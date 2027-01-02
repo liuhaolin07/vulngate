@@ -12,6 +12,8 @@ const HINT_TEXT: Record<VerificationReport["summary"]["triageHint"], string> = {
   needs_clarification: "Some claims could not be confirmed or fall into warning scopes; review details below.",
   high_contradiction_rate:
     "Multiple factual claims contradict the repository at HEAD. Please verify file paths, symbol names, and versions before deep triage.",
+  insufficient_evidence:
+    "Claims could not be verified with available repository evidence; treat as unconfirmed rather than grounded.",
   no_checkable_claims:
     "No concrete file paths, symbols, code snippets, or package versions were found in the report text.",
 };

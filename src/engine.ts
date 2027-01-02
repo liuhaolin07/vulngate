@@ -8,11 +8,11 @@ import type {
   LockfileDependency,
   SymbolInfo,
   VerificationReport,
-  VerificationSummary,
 } from "./types.js";
 import {
   loadSecurityMd,
   type RepoIndex,
+  summarizeVerificationResults,
   verifyDependencies,
   verifyPaths,
   verifyReachability,
@@ -21,7 +21,7 @@ import {
   verifySymbols,
 } from "./verifiers/verifiers.js";
 
-export const TOOL_VERSION = "0.8.1";
+export const TOOL_VERSION = "0.8.2";
 
 const SKIP_DIRS = new Set([
   ".git",
@@ -149,42 +149,6 @@ export function buildRepoIndex(
   };
 }
 
-function summarizeResults(results: ClaimResult[]): VerificationSummary {
-  let verified = 0;
-  let contradicted = 0;
-  let warnings = 0;
-  let unverified = 0;
-
-  for (const r of results) {
-    if (r.status === "verified") verified++;
-    else if (r.status === "contradicted") contradicted++;
-    else if (r.status === "warning") warnings++;
-    else unverified++;
-  }
-
-  const factChecked = verified + contradicted;
-  const contradictionRatio = factChecked > 0 ? Number((contradicted / factChecked).toFixed(3)) : 0;
-
-  let triageHint: VerificationSummary["triageHint"] = "looks_grounded";
-  if (results.length === 0) {
-    triageHint = "no_checkable_claims";
-  } else if (contradicted >= 2 || (factChecked >= 2 && contradictionRatio >= 0.5)) {
-    triageHint = "high_contradiction_rate";
-  } else if (contradicted >= 1 || warnings >= 1) {
-    triageHint = "needs_clarification";
-  }
-
-  return {
-    totalClaims: results.length,
-    verified,
-    contradicted,
-    warnings,
-    unverified,
-    contradictionRatio,
-    triageHint,
-  };
-}
-
 export function verifyWithIndex(
   index: RepoIndex,
   reportMarkdown: string,
@@ -225,7 +189,7 @@ export function verifyWithIndex(
     indexedDependencies: index.dependencies.size,
     extracted,
     results,
-    summary: summarizeResults(results),
+    summary: summarizeVerificationResults(results),
   };
 }
 
