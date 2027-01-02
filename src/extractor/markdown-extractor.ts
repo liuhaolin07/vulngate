@@ -40,9 +40,9 @@ const QUALIFIED_BACKTICK_SYM_RE =
 
 // Prose keyword + backticked symbol OR unmistakably code-shaped identifier (camelCase/snake_case/dotted/::/parens).
 const PROSE_BACKTICK_SYM_RE =
-  /\b(?:function|method|handler|class|endpoint|symbol|helper)\s+`([A-Za-z_][A-Za-z0-9_]{2,}(?:(?:\.|::|#|\\)[A-Za-z_][A-Za-z0-9_]{2,}[?!]?){0,3})(?:\([^)\r\n]{0,40}\))?`/gi;
+  /\b(?:function|method|handler|class|endpoint|symbol|helper|resource|module|contract|modifier|trait)\s+`([A-Za-z_][A-Za-z0-9_]{2,}(?:(?:\.|::|#|\\)[A-Za-z_][A-Za-z0-9_]{2,}[?!]?){0,3})(?:\([^)\r\n]{0,40}\))?`/gi;
 const PROSE_CODE_SHAPE_SYM_RE =
-  /\b(?:function|method|handler|class|endpoint|symbol)\s+([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]*)?\(\)|[a-z][a-z0-9]*_[a-z0-9_]+|[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*|[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*)\b/g;
+  /\b(?:function|method|handler|class|endpoint|symbol|resource|module|contract|modifier|trait)\s+([A-Za-z_][A-Za-z0-9_]*(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]*)?\(\)|[a-z][a-z0-9]*_[a-z0-9_]+|[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*|[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*)\b/g;
 
 // Package version claims — supports npm `@scope/pkg`, NuGet PascalCase (`Newtonsoft.Json`), Composer `vendor/pkg`, Go `host/org/repo`, and sentence-ending dots (`tar@6.1.0.`).
 const PKG_AT_VER_RE =

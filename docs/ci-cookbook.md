@@ -1,7 +1,7 @@
 # VulnGate CI Cookbook
 
 Copy-paste recipes for wiring VulnGate into GitHub. All snippets below use
-the published Action `liuhaolin07/vulngate@v0.8.0` and the `vulngate` CLI
+the published Action `liuhaolin07/vulngate@v0.8.1` and the `vulngate` CLI
 from npm. VulnGate only reports objective facts; it never accuses a
 reporter, and a human maintainer still makes the final triage decision.
 
@@ -91,7 +91,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: liuhaolin07/vulngate@v0.8.0
+      - uses: liuhaolin07/vulngate@v0.8.1
         with:
           comment-on-issue: "true"
 ```
