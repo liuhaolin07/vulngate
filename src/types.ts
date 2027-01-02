@@ -25,6 +25,8 @@ export interface DependencyClaim {
   name: string;
   claimedVersion: string;
   raw: string;
+  /** Explicitly named manifest path associated with this declaration (e.g. `packages/web/package.json`). */
+  declaredIn?: string;
 }
 
 export interface ExtractedClaims {

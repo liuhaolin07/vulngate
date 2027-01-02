@@ -403,6 +403,26 @@ export function summarizeVerificationResults(results: ClaimResult[]): Verificati
   };
 }
 
+function resolveManifestInIndex(
+  claimed: string,
+  index: RepoIndex,
+): { path?: string; ambiguous?: boolean } {
+  if (index.files.has(claimed)) return { path: claimed };
+  const matches = [...index.files].filter((f) => f.endsWith(`/${claimed}`));
+  if (matches.length === 1) return { path: matches[0] };
+  if (matches.length > 1) return { ambiguous: true };
+  return {};
+}
+
+function isReadableJsonObject(content: string): boolean {
+  try {
+    const parsed = JSON.parse(content) as unknown;
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Dimension 4: Verify claimed package@version against parsed repository lockfiles & manifests.
  */
@@ -411,6 +431,111 @@ export function verifyDependencies(claims: ExtractedClaims, index: RepoIndex): C
 
   for (const dep of claims.dependencies) {
     const actualList = index.dependencies.get(dep.name.toLowerCase()) ?? [];
+
+    if (dep.declaredIn) {
+      const target = resolveManifestInIndex(dep.declaredIn, index);
+      if (target.ambiguous) {
+        results.push({
+          dimension: "dependency_version",
+          status: "unverified",
+          claim: dep.raw,
+          message: `Named manifest \`${dep.declaredIn}\` matches multiple files in the repository, so \`${dep.name}@${dep.claimedVersion}\` could not be uniquely scoped.`,
+          evidence: { declaredIn: dep.declaredIn, reason: "manifest_ambiguous" },
+        });
+        continue;
+      }
+      const manifestPath = target.path;
+      const manifestContent = manifestPath ? index.fileContents.get(manifestPath) : undefined;
+      if (
+        !manifestPath ||
+        manifestContent === undefined ||
+        (/(?:^|\/)package\.json$/i.test(manifestPath) && !isReadableJsonObject(manifestContent))
+      ) {
+        results.push({
+          dimension: "dependency_version",
+          status: "unverified",
+          claim: dep.raw,
+          message: `Named manifest \`${dep.declaredIn}\` could not be read, so \`${dep.name}@${dep.claimedVersion}\` cannot be verified from it (other workspace manifests were not substituted).`,
+          evidence: { declaredIn: dep.declaredIn, reason: "manifest_unreadable" },
+        });
+        continue;
+      }
+
+      const scopedActual = actualList.filter((a) => a.sourceFile === manifestPath);
+      const otherManifests = actualList.filter((a) => a.sourceFile !== manifestPath);
+      const contextEvidence =
+        otherManifests.length > 0 ? { otherManifests: otherManifests.slice(0, 5) } : {};
+
+      if (scopedActual.length === 0) {
+        results.push({
+          dimension: "dependency_version",
+          status: "contradicted",
+          claim: dep.raw,
+          message: `Dependency \`${dep.name}\` (claimed ${dep.claimedVersion}) is not declared in \`${manifestPath}\`.`,
+          evidence: {
+            sourceFile: manifestPath,
+            declaredIn: manifestPath,
+            ...contextEvidence,
+          },
+        });
+        continue;
+      }
+
+      const exact = scopedActual.find(
+        (a) => a.version === dep.claimedVersion || a.version.startsWith(`${dep.claimedVersion}.`),
+      );
+      if (exact) {
+        results.push({
+          dimension: "dependency_version",
+          status: "verified",
+          claim: dep.raw,
+          message: `Dependency \`${dep.name}@${dep.claimedVersion}\` matches \`${manifestPath}\` (${exact.version}).`,
+          evidence: {
+            sourceFile: manifestPath,
+            declaredIn: manifestPath,
+            actualVersion: exact.version,
+          },
+        });
+        continue;
+      }
+
+      const rangeMatch = scopedActual.find(
+        (a) => isRangeSpec(a.version) && satisfiesVersionRange(dep.claimedVersion, a.version),
+      );
+      if (rangeMatch) {
+        results.push({
+          dimension: "dependency_version",
+          status: "unverified",
+          claim: dep.raw,
+          message: `Version \`${dep.claimedVersion}\` is compatible with declared range \`${rangeMatch.version}\` in \`${manifestPath}\`, but no lockfile pin confirms the installed version.`,
+          evidence: {
+            declaredRange: rangeMatch.version,
+            sourceFile: manifestPath,
+            declaredIn: manifestPath,
+            ...contextEvidence,
+          },
+        });
+        continue;
+      }
+
+      const actualSummary = [...new Set(scopedActual.map((a) => `${a.version} (${a.sourceFile})`))].join(", ");
+      results.push({
+        dimension: "dependency_version",
+        status: "contradicted",
+        claim: dep.raw,
+        message: `Version mismatch for \`${dep.name}\` in \`${manifestPath}\`: report claims \`${dep.claimedVersion}\`, \`${manifestPath}\` has ${actualSummary}.`,
+        evidence: {
+          sourceFile: manifestPath,
+          declaredIn: manifestPath,
+          claimedVersion: dep.claimedVersion,
+          actualVersion: scopedActual[0]!.version,
+          actual: scopedActual.slice(0, 5),
+          ...contextEvidence,
+        },
+      });
+      continue;
+    }
+
     if (actualList.length === 0) {
       results.push({
         dimension: "dependency_version",
